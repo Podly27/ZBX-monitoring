@@ -30,7 +30,7 @@ Budu rád za nápady, připomínky i hlášení chyb. Pokud najdete něco, co by
 
 ## Templates / Šablony
 
-- [Ventoxx](content/Templates/Home/Ventoxx/README.md)
+- [Ventoxx](content/Templates/Home/Ventoxx/README.md) — room heat recovery ventilation / pokojová rekuperační jednotka
 - [ResolDeltaSol](content/Templates/Home/ResolDeltaSol/README.md)
 - [Ubiquiti airCube](content/Templates/Home/Ubiquiti-airCube/README.md)
 
