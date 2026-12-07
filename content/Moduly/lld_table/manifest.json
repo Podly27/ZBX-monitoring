@@ -1,0 +1,36 @@
+{
+  "manifest_version": 2.0,
+  "id": "lld_table",
+  "type": "widget",
+  "name": "Top items LLD",
+  "namespace": "LldTable",
+  "version": "0.5.0",
+  "author": "Podly27",
+  "widget": {
+    "size": {
+      "width": 48,
+      "height": 10
+    },
+    "in": {
+      "hostid": {
+        "type": "_hostid",
+        "required": true
+      }
+    }
+  },
+  "actions": {
+    "widget.lld_table.view": {
+      "class": "WidgetView"
+    },
+    "widget.lld_table.options": {
+      "class": "PrototypeOptions",
+      "layout": "layout.json"
+    }
+  },
+  "assets": {
+    "css": [
+      "widget.css"
+    ]
+  },
+  "description": "Displays discovered entities as table rows with configurable item and trigger columns."
+}

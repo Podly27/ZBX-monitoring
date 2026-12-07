@@ -21,6 +21,7 @@ Budu rád za nápady, připomínky i hlášení chyb. Pokud najdete něco, co by
 ## Modules / Moduly
 
 - [DeltaSol](content/Moduly/deltasol_scheme/README.md)
+- [Top items LLD](content/Moduly/lld_table/README.md) — discovered entities in a table / tabulka objevených entit
 - [Gauge 360](content/Moduly/gauge_360/README.md)
 - [HTML text](content/Moduly/html_text/README.md)
 - [Severity Blocks](content/Moduly/blocks/README.md)
