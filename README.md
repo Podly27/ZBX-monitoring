@@ -20,20 +20,20 @@ Budu rád za nápady, připomínky i hlášení chyb. Pokud najdete něco, co by
 
 ## Modules / Moduly
 
-- [DeltaSol](content/Moduly/deltasol_scheme/README.md)
+- [DeltaSol](content/Moduly/deltasol_scheme/README.md) — RESOL DeltaSol heating system diagrams / schémata vytápění RESOL DeltaSol
 - [Top items LLD](content/Moduly/lld_table/README.md) — discovered entities in a table / tabulka objevených entit
-- [Gauge 360](content/Moduly/gauge_360/README.md)
-- [HTML text](content/Moduly/html_text/README.md)
-- [Severity Blocks](content/Moduly/blocks/README.md)
-- [Temperature graph](content/Moduly/temperature_graph/README.md)
-- [URL button](content/Moduly/navigation_button/README.md)
-- [Wind rose](content/Moduly/wind_rose/README.md)
+- [Gauge 360](content/Moduly/gauge_360/README.md) — circular gauge with a configurable arc / kruhový ukazatel s nastavitelným obloukem
+- [HTML text](content/Moduly/html_text/README.md) — custom HTML content on a dashboard / vlastní HTML obsah na dashboardu
+- [Severity Blocks](content/Moduly/blocks/README.md) — host group tiles colored by problem severity / dlaždice skupin hostů podle závažnosti problémů
+- [Temperature graph](content/Moduly/temperature_graph/README.md) — graph with a configurable color scale and thresholds / graf s nastavitelnou barevnou stupnicí a prahy
+- [URL button](content/Moduly/navigation_button/README.md) — customizable dashboard navigation button / nastavitelné navigační tlačítko na dashboardu
+- [Wind rose](content/Moduly/wind_rose/README.md) — wind direction frequency grouped by speed / četnost směrů větru podle rychlosti
 
 ## Templates / Šablony
 
 - [Ventoxx](content/Templates/Home/Ventoxx/README.md) — room heat recovery ventilation / pokojová rekuperační jednotka
-- [ResolDeltaSol](content/Templates/Home/ResolDeltaSol/README.md)
-- [Ubiquiti airCube](content/Templates/Home/Ubiquiti-airCube/README.md)
+- [ResolDeltaSol](content/Templates/Home/ResolDeltaSol/README.md) — RESOL DeltaSol solar controller monitoring via VBus / monitoring solárního regulátoru RESOL DeltaSol přes VBus
+- [Ubiquiti airCube](content/Templates/Home/Ubiquiti-airCube/README.md) — airCube access point and Wi-Fi client monitoring / monitoring přístupového bodu airCube a Wi-Fi klientů
 
 ## Licenses / Licence
 
