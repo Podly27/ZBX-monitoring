@@ -4,11 +4,19 @@
 
 ## English
 
-Selected Zabbix dashboard widgets and monitoring templates. Open a component for installation and configuration instructions. Compatibility varies by component; check the component and test against your Zabbix version.
+I created these Zabbix widgets and templates because I couldn't find quite what I needed in Zabbix. I'm sharing them here in case they are useful to someone else too.
+
+Please test them in your own environment before relying on them. Compatibility can vary between Zabbix versions, and while I do my best to keep everything working, I can't guarantee it will work everywhere. You'll find installation and configuration instructions with each component.
+
+I'd be happy to hear your ideas, suggestions or bug reports. Feel free to open an issue if you find something that could be improved.
 
 ## Česky
 
-Vybrané widgety dashboardu a monitorovací šablony pro Zabbix. Pokyny k instalaci a nastavení najdete u jednotlivých komponent. Kompatibilita se liší podle komponenty; ověřte ji se svou verzí Zabbixu.
+Tyto widgety a šablony vznikly proto, že jsem v Zabbixu nenašel přesně to, co jsem potřeboval. Sdílím je tady pro případ, že by se hodily i někomu dalšímu.
+
+Než se na ně spolehnete, prosím vyzkoušejte je ve svém prostředí. Kompatibilita se může mezi verzemi Zabbixu lišit a i když se snažím, aby vše fungovalo, nemohu zaručit, že to bude fungovat všude. Pokyny k instalaci a nastavení najdete u jednotlivých komponent.
+
+Budu rád za nápady, připomínky i hlášení chyb. Pokud najdete něco, co by šlo zlepšit, klidně založte issue.
 
 ## Modules / Moduly
 
