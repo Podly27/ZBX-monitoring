@@ -4,7 +4,7 @@
   "type": "widget",
   "name": "Top items LLD",
   "namespace": "LldTable",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "author": "Podly27",
   "widget": {
     "size": {

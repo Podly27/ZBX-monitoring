@@ -6,7 +6,7 @@ use CControllerDashboardWidgetView;
 use CControllerResponseData;
 class WidgetView extends CControllerDashboardWidgetView {
  protected function doAction(): void {
-  $data=['name'=>$this->getInput('name', $this->widget->getDefaultName()), 'user'=>['debug_mode'=>$this->getDebugMode()], 'columns'=>[], 'rows'=>[], 'message'=>'', 'triggers'=>[],'trigger_mode'=>(int)($this->fields_values['triggers']??1)];
+  $data=['name'=>$this->getInput('name', $this->widget->getDefaultName()), 'user'=>['debug_mode'=>$this->getDebugMode()], 'columns'=>[], 'rows'=>[], 'message'=>'', 'triggers'=>[],'trigger_mode'=>(int)($this->fields_values['triggers']??1),'inactive_mode'=>(int)($this->fields_values['inactive']??0),'inactive_rows'=>[]];
   $hostids=$this->fields_values['hostid'] ?? [];
   if (!$hostids) { $data['message']=_('Select a host.'); }
   else {
@@ -59,12 +59,21 @@ class WidgetView extends CControllerDashboardWidgetView {
     $itemDiscoveryField=$modern ? 'discoveryData' : 'itemDiscovery';
     $triggerDiscoveryParameter=$modern ? 'selectDiscoveryData' : 'selectTriggerDiscovery';
     $triggerDiscoveryField=$modern ? 'discoveryData' : 'triggerDiscovery';
-    $items=API::Item()->get(['hostids'=>$hostids, 'output'=>['itemid','name','key_','lastvalue','lastclock','units','flags','status','value_type'], 'filter'=>['flags'=>4,'status'=>0], $itemDiscoveryParameter=>['parent_itemid']]);
+    $items=API::Item()->get(['hostids'=>$hostids, 'output'=>['itemid','name','key_','lastvalue','lastclock','units','flags','status','value_type'], 'filter'=>['flags'=>4], $itemDiscoveryParameter=>['parent_itemid','status']]);
     foreach ($items as $item) foreach ($patterns as $n=>$pattern) {
      if (($data['columns'][$n]['prototype']===null || ($item[$itemDiscoveryField]['parent_itemid']??null)===$data['columns'][$n]['prototype']) && preg_match($pattern, $item['key_'], $m)) {
       $id=$m[1];
       if (!isset($data['rows'][$id])) $data['rows'][$id]=array_fill(0,count($patterns),null);
       $data['rows'][$id][$n]=$item; if ($source!==2) break;
+     }
+    }
+    // A row is inactive only when every matched item is disabled or lost by LLD.
+    foreach ($data['rows'] as $rowid=>$row) {
+     $active=false;
+     foreach ($row as $item) if ($item!==null && (int)($item['status']??0)===0 && (int)($item[$itemDiscoveryField]['status']??0)===0) { $active=true; break; }
+     if (!$active) {
+      if ($data['inactive_mode']===1) unset($data['rows'][$rowid]);
+      else $data['inactive_rows'][$rowid]=true;
      }
     }
     $from=time()-3600*(int)($this->fields_values['hours']??24); $to=time();

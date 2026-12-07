@@ -82,7 +82,8 @@ else {
    }
    $cells[]=$badges ? (new CDiv($badges))->addClass('lld-trigger-list') : '—';
   }
-  $table->addRow($cells);
+  $inactive=($data['inactive_mode']??0)===0 && isset($data['inactive_rows'][$id]);
+  $table->addRow($cells,$inactive ? 'lld-row-inactive' : null);
  }
  $view->addItem($table);
 }

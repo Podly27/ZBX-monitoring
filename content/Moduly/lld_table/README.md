@@ -18,6 +18,8 @@ Select a host or connect the **Host** field to a host-producing widget. Under **
 
 Alternative sources select item prototypes by discovery rule or use manual key patterns containing `{#ID}`. Numeric columns can show a value, bar, segmented indicators or sparkline, with configurable ranges, colors and thresholds. Trigger instances are green when OK and use severity colors for problems; unavailable or disabled triggers show a dash. Rows can be sorted and limited; history aggregation uses the configured period.
 
+**Inactive discovered rows** controls whether rows are shown grayed out (default), hidden, or shown normally. A row is inactive when all of its matched items are disabled or marked lost by discovery; a row with at least one enabled, currently discovered item stays active. Hiding happens before sorting and the row limit. Displayed historical values may be stale.
+
 For example, the [Ubiquiti airCube template](../../Templates/Home/Ubiquiti-airCube/README.md) can display discovered Wi-Fi clients and their signal status.
 
 ### Limitations and tests
@@ -41,6 +43,8 @@ Zkopírujte adresář `lld_table` do `modules/` frontendu, v **Administration �
 Vyberte hosta nebo propojte pole **Host** s widgetem, který hosta předává. U zdroje **Selected template prototypes** vyberte šablonu a přidejte sloupce s prototypy položek nebo triggerů. Sloupce lze upravit, odebrat a přetažením měnit jejich pořadí; podporováno je nejvýše šest sloupců. Prototypy musejí patřit ke stejnému LLD pravidlu a klíče jejich identifikačních položek musejí obsahovat jedno společné LLD makro. Vybraný host musí prototypy dědit ze šablony.
 
 Další zdroje umožňují vybrat prototypy podle discovery pravidla nebo zadat vzory klíčů s `{#ID}`. Číselné sloupce zobrazují hodnotu, pruh, segmentované indikátory nebo minigraf s nastavitelným rozsahem, barvami a prahy. Trigger je ve stavu OK zelený, při problému má barvu své závažnosti; nedostupný nebo zakázaný trigger se zobrazuje pomlčkou. Řádky lze řadit a omezit jejich počet; agregace používá nastavené historické období.
+
+**Inactive discovered rows** určuje, zda se neaktivní řádky zobrazí šedě (výchozí), skryjí, nebo zobrazí normálně. Řádek je neaktivní, pokud jsou všechny odpovídající položky zakázané nebo označené discovery jako ztracené; pokud je alespoň jedna povolená a aktuálně objevená, zůstává aktivní. Skrytí probíhá před řazením a omezením počtu řádků. Zobrazené historické hodnoty mohou být zastaralé.
 
 Například se [šablonou Ubiquiti airCube](../../Templates/Home/Ubiquiti-airCube/README.md) lze zobrazit objevené Wi-Fi klienty a stav jejich signálu.
 

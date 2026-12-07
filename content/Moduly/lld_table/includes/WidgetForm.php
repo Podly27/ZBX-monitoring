@@ -11,6 +11,7 @@ class WidgetForm extends CWidgetForm {
   $this->addField(new CWidgetFieldTextBox('rule', _('Discovery rule key (automatic source)')));
   $this->addField((new CWidgetFieldTextBox('macro', _('Row identity LLD macro (automatic source)')))->setDefault('{#MAC}'));
   $this->addField((new CWidgetFieldSelect('triggers', _('Show related triggers'), [0=>_('No'),1=>_('All'),2=>_('Problems only')]))->setDefault(1));
+  $this->addField((new CWidgetFieldSelect('inactive', _('Inactive discovered rows'), [0=>_('Show grayed out'),1=>_('Hide'),2=>_('Show normally')]))->setDefault(0));
   $this->addField((new CWidgetFieldIntegerBox('limit', _('Maximum rows'), 1, 1000))->setDefault(100));
   $this->addField((new CWidgetFieldSelect('sort', _('Sort by'), [0=>_('Discovery identity'),1=>_('Column 1'),2=>_('Column 2'),3=>_('Column 3'),4=>_('Column 4'),5=>_('Column 5'),6=>_('Column 6')]))->setDefault(0));
   $this->addField((new CWidgetFieldSelect('direction', _('Sort order'), [0=>_('Ascending'),1=>_('Descending')]))->setDefault(0));

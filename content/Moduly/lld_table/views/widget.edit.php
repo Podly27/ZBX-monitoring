@@ -7,6 +7,7 @@ $form->addField(new CWidgetFieldTextBoxView($data['fields']['column_order']));
 $form->addField(new CWidgetFieldTextBoxView($data['fields']['rule']));
 $form->addField(new CWidgetFieldTextBoxView($data['fields']['macro']));
 $form->addField(new CWidgetFieldSelectView($data['fields']['triggers']));
+$form->addField(new CWidgetFieldSelectView($data['fields']['inactive']));
 $form->addField(new CWidgetFieldIntegerBoxView($data['fields']['limit']));
 $form->addField(new CWidgetFieldSelectView($data['fields']['sort']));
 $form->addField(new CWidgetFieldSelectView($data['fields']['direction']));
