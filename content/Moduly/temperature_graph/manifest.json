@@ -1,0 +1,40 @@
+{
+    "manifest_version": 2.0,
+    "id": "temperature_graph",
+    "type": "widget",
+    "name": "Graph (modified)",
+    "namespace": "TemperatureGraph",
+    "version": "1.2.0",
+    "author": "Podly27",
+    "description": "Graph with configurable value color scale, threshold bands and data-set colors.",
+    "widget": {
+        "js_class": "CWidgetTemperatureGraph",
+        "in": {
+            "time_period": {
+                "type": "_timeperiod"
+            }
+        },
+        "out": [
+            {
+                "type": "_timeperiod"
+            },
+            {
+                "type": "_itemid"
+            },
+            {
+                "type": "_itemids"
+            }
+        ]
+    },
+    "actions": {
+        "widget.temperature_graph.view": {
+            "class": "WidgetView"
+        }
+    },
+    "assets": {
+        "js": [
+            "class.csvggraph.js",
+            "class.widget.js"
+        ]
+    }
+}

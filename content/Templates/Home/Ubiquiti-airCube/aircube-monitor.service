@@ -1,0 +1,17 @@
+[Unit]
+Description=Read-only airCube statistics bridge for Zabbix
+After=network-online.target
+[Service]
+DynamicUser=yes
+ExecStart=/usr/bin/python3 /opt/aircube-monitor/collector.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+UMask=0077
+[Install]
+WantedBy=multi-user.target

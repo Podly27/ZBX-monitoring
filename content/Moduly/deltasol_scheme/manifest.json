@@ -1,0 +1,33 @@
+{
+  "manifest_version": 2.0,
+  "id": "deltasol_scheme",
+  "type": "widget",
+  "name": "DeltaSol · Schéma vytápění",
+  "namespace": "DeltaSolScheme",
+  "version": "1.0.0",
+  "author": "Podly27",
+  "description": "Devět schémat RESOL DeltaSol BS Plus 1.0 s živými VBus daty.",
+  "widget": {
+    "size": {
+      "width": 48,
+      "height": 9
+    },
+    "refresh_rate": 30,
+    "in": {
+      "hostid": {
+        "type": "_hostid",
+        "required": true
+      }
+    }
+  },
+  "actions": {
+    "widget.deltasol_scheme.view": {
+      "class": "WidgetView"
+    }
+  },
+  "assets": {
+    "css": [
+      "widget.css"
+    ]
+  }
+}

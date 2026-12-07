@@ -1,0 +1,194 @@
+zabbix_export:
+  version: '6.0'
+  date: '2026-02-27T09:30:00Z'
+  groups:
+    - uuid: 05f4b3043e164cf89b2382946181d677
+      name: Templates/IoT
+  templates:
+    - uuid: f87412ff51b445b891a81228ffa01d94
+      template: 'Template Ventoxx HTTP'
+      name: 'Template Ventoxx HTTP'
+      description: |
+        Ventoxx monitoring via HTTP POST /getstate.
+        Uses HTTP agent master item with dependent items and triggers.
+      groups:
+        - name: Templates/IoT
+      items:
+        - uuid: 45405290218b433db6a4dd0b93c9b273
+          name: 'Ventoxx: Get state (raw JSON)'
+          type: HTTP_AGENT
+          key: ventoxx.getstate.raw
+          value_type: TEXT
+          history: 7d
+          trends: '0'
+          url: '{$VENTOXX.SCHEME}://{$VENTOXX.ADDRESS}:{$VENTOXX.PORT}{$VENTOXX.PATH.STATE}'
+          request_method: POST
+          retrieve_mode: BODY
+          follow_redirects: YES
+          timeout: '{$VENTOXX.TIMEOUT}'
+          delay: '{$VENTOXX.UPDATE}'
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - '\{.*\}'
+                - '\0'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 10m
+          triggers:
+            - uuid: a257746067044fae81f0a3c68bc6c492
+              name: 'Ventoxx: API no data'
+              expression: 'nodata(/Template Ventoxx HTTP/ventoxx.getstate.raw,{$VENTOXX.NODATA})=1'
+              priority: AVERAGE
+        - uuid: 45633d3d291e4105852e7df92148d047
+          name: 'Ventoxx: Twin device error (derror)'
+          type: DEPENDENT
+          key: ventoxx.derror
+          value_type: UNSIGNED
+          history: 7d
+          trends: 365d
+          master_item:
+            key: ventoxx.getstate.raw
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.derror
+          triggers:
+            - uuid: 17704f80774047b4be11e7420f8e86e8
+              name: 'Ventoxx: twin device connection error'
+              expression: 'last(/Template Ventoxx HTTP/ventoxx.derror)=1'
+              priority: HIGH
+        - uuid: a32518d85f0a41aca14803d0d292fe63
+          name: 'Ventoxx: Device role (dstate)'
+          type: DEPENDENT
+          key: ventoxx.dstate
+          value_type: UNSIGNED
+          history: 7d
+          trends: 365d
+          valuemap:
+            name: Ventoxx device role
+          master_item:
+            key: ventoxx.getstate.raw
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.dstate
+        - uuid: 306ab6bd97784058a4d4fe32540a060e
+          name: 'Ventoxx: Fan state raw (fstate)'
+          type: DEPENDENT
+          key: ventoxx.fstate
+          value_type: UNSIGNED
+          history: 7d
+          trends: 365d
+          master_item:
+            key: ventoxx.getstate.raw
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.fstate
+        - uuid: eb09e22a42a44134b9333dc05a811cae
+          name: 'Ventoxx: Fan speed (1-3) (fstate & 7)'
+          type: DEPENDENT
+          key: ventoxx.speed
+          value_type: UNSIGNED
+          history: 7d
+          trends: 365d
+          valuemap:
+            name: Ventoxx fan speed
+          master_item:
+            key: ventoxx.getstate.raw
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var o = JSON.parse(value);
+                  return o.fstate & 7;
+          triggers:
+            - uuid: 8e2de65389514b01a7134e903cc4bb1c
+              name: 'Ventoxx: fan speed is 0'
+              expression: 'last(/Template Ventoxx HTTP/ventoxx.speed)=0 and {$VENTOXX.ALERT.SPEED0}=1'
+              priority: WARNING
+        - uuid: 35f2e1a99fa94da8b0468b253f87bf70
+          name: 'Ventoxx: Display state (dispst)'
+          type: DEPENDENT
+          key: ventoxx.dispst
+          value_type: UNSIGNED
+          history: 7d
+          trends: 365d
+          valuemap:
+            name: Ventoxx display state
+          master_item:
+            key: ventoxx.getstate.raw
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.dispst
+        - uuid: 536eff0f2e2c48179604cee54168467e
+          name: 'Ventoxx: Buzzer state (buzzst)'
+          type: DEPENDENT
+          key: ventoxx.buzzst
+          value_type: UNSIGNED
+          history: 7d
+          trends: 365d
+          valuemap:
+            name: Ventoxx buzzer state
+          master_item:
+            key: ventoxx.getstate.raw
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.buzzst
+      macros:
+        - macro: '{$VENTOXX.SCHEME}'
+          value: http
+        - macro: '{$VENTOXX.ADDRESS}'
+          value: 192.0.2.129
+          description: 'Ventoxx IP or DNS name'
+        - macro: '{$VENTOXX.PORT}'
+          value: '80'
+        - macro: '{$VENTOXX.PATH.STATE}'
+          value: /getstate
+        - macro: '{$VENTOXX.TIMEOUT}'
+          value: 3s
+        - macro: '{$VENTOXX.UPDATE}'
+          value: 30s
+        - macro: '{$VENTOXX.NODATA}'
+          value: 5m
+        - macro: '{$VENTOXX.ALERT.SPEED0}'
+          value: '0'
+          description: 'Set to 1 to enable fan speed=0 trigger'
+      valuemaps:
+        - uuid: f6e9de8e8d5d47a6ab8d6f2dd8f2952d
+          name: Ventoxx device role
+          mappings:
+            - value: '0'
+              newvalue: stand-alone
+            - value: '1'
+              newvalue: master
+            - value: '2'
+              newvalue: slave
+        - uuid: 1b8d7ec257c142418c7f56441d94dca3
+          name: Ventoxx fan speed
+          mappings:
+            - value: '0'
+              newvalue: off/unknown
+            - value: '1'
+              newvalue: speed 1
+            - value: '2'
+              newvalue: speed 2
+            - value: '3'
+              newvalue: speed 3
+        - uuid: 89f47140192748d1b4fdfff982fc2f1f
+          name: Ventoxx display state
+          mappings:
+            - value: '0'
+              newvalue: display on
+            - value: '1'
+              newvalue: display off
+        - uuid: 68f8227c7c7e4fbc97b7afd435084997
+          name: Ventoxx buzzer state
+          mappings:
+            - value: '0'
+              newvalue: off
+            - value: '1'
+              newvalue: on

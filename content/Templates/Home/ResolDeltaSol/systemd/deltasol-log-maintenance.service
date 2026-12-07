@@ -1,0 +1,6 @@
+[Unit]
+Description=DeltaSOL VBus log maintenance
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/deltasol-log-maintenance

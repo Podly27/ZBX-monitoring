@@ -1,0 +1,31 @@
+{
+    "manifest_version": 2.0,
+    "id": "navigation_button",
+    "type": "widget",
+    "name": "URL Button",
+    "namespace": "NavigationButton",
+    "version": "1.1.1",
+    "author": "Podly27",
+    "description": "Navigation button with a configurable URL and header visible on hover only in edit mode when hidden.",
+    "widget": {
+        "js_class": "CWidgetNavigationButton",
+        "refresh_rate": 0,
+        "size": {
+            "width": 12,
+            "height": 2
+        }
+    },
+    "actions": {
+        "widget.navigation_button.view": {
+            "class": "WidgetView"
+        }
+    },
+    "assets": {
+        "js": [
+            "class.widget.js"
+        ],
+        "css": [
+            "widget.css"
+        ]
+    }
+}

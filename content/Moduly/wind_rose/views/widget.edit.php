@@ -1,0 +1,15 @@
+<?php
+(new CWidgetFormView($data))
+    ->addField(new CWidgetFieldMultiSelectItemView($data['fields']['speed_item']))
+    ->addField(new CWidgetFieldMultiSelectItemView($data['fields']['direction_item']))
+    ->addField(new CWidgetFieldTimePeriodView($data['fields']['time_period']))
+    ->addField(new CWidgetFieldSelectView($data['fields']['speed_unit']))
+    ->addField(new CWidgetFieldSelectView($data['fields']['display_mode']))
+    ->addField(new CWidgetFieldSelectView($data['fields']['range_mode']))
+    ->addField(new CWidgetFieldTextBoxView($data['fields']['max_speed']))
+    ->addField(new CWidgetFieldIntegerBoxView($data['fields']['fade_minutes']))
+    ->addField(new CWidgetFieldSelectView($data['fields']['sectors']))
+    ->addField(new CWidgetFieldTextBoxView($data['fields']['bands']))
+    ->addField(new CWidgetFieldTextBoxView($data['fields']['calm']))
+    ->addField(new CWidgetFieldIntegerBoxView($data['fields']['tolerance']))
+    ->show();

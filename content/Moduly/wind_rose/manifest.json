@@ -1,0 +1,32 @@
+{
+    "manifest_version": 2.0,
+    "id": "wind_rose",
+    "type": "widget",
+    "name": "Wind rose",
+    "namespace": "WindRose",
+    "version": "1.0.0",
+    "author": "Podly27",
+    "description": "Wind direction frequency split by wind speed.",
+    "widget": {
+        "size": {
+            "width": 36,
+            "height": 7
+        },
+        "refresh_rate": 60,
+        "in": {
+            "time_period": {
+                "type": "_timeperiod"
+            }
+        }
+    },
+    "actions": {
+        "widget.wind_rose.view": {
+            "class": "WidgetView"
+        }
+    },
+    "assets": {
+        "css": [
+            "widget.css"
+        ]
+    }
+}

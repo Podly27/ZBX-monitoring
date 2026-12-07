@@ -1,0 +1,30 @@
+div.dashboard-widget-html_text {
+    padding: 0;
+    overflow: hidden;
+}
+
+.dashboard-widget-html_text .html-text-frame {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* Keep hidden headers hidden in view mode, including hover and keyboard focus.
+   Direct siblings scope this rule to HTML text widgets only. */
+.dashboard:not(.dashboard-is-edit-mode) .dashboard-grid-widget.dashboard-grid-widget-hidden-header > .dashboard-grid-widget-container > .dashboard-grid-widget-header:has(~ .dashboard-widget-html_text) {
+    display: none;
+}
+
+.dashboard:not(.dashboard-is-edit-mode) .dashboard-grid-widget.dashboard-grid-widget-hidden-header > .dashboard-grid-widget-container > .dashboard-widget-html_text {
+    border-top-left-radius: var(--surface-border-radius);
+    border-top-right-radius: var(--surface-border-radius);
+}
+
+/* Hide any outer body scrollbars in view mode as well as the frame's bars. */
+.dashboard:not(.dashboard-is-edit-mode) .dashboard-widget-html_text .dashboard-grid-widget-body {
+    scrollbar-width: none;
+}
+.dashboard:not(.dashboard-is-edit-mode) .dashboard-widget-html_text .dashboard-grid-widget-body::-webkit-scrollbar {
+    display: none;
+}

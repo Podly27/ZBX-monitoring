@@ -1,0 +1,118 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 4fa0f3b47fb14df6afecf30b9f9b5a17
+      name: Templates/Applications
+  templates:
+    - uuid: e28c36c908d64c529428c0175ba15c45
+      template: 'Template App DeltaSol VBus'
+      name: 'Template App DeltaSol VBus'
+      description: 'Monitors decoded RESOL DeltaSol VBus values from the local deltasol-vbus-logger service.'
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: 5fde7d2adf31485ea76e55a677c0a352
+          name: 'DeltaSol: Logger service active'
+          type: ZABBIX_ACTIVE
+          key: deltasol.service.active
+          delay: 30s
+          history: 7d
+          trends: 30d
+          valuemap:
+            name: 'Service state'
+          tags:
+            - tag: component
+              value: deltasol
+        - uuid: 0ec65db4c43e49bb8388f53d63f35056
+          name: 'DeltaSol: Latest data age'
+          type: ZABBIX_ACTIVE
+          key: deltasol.age
+          delay: 30s
+          history: 7d
+          trends: 30d
+          units: s
+          tags:
+            - tag: component
+              value: deltasol
+        - uuid: 89227cdf2a64425b860319ab002f40c9
+          name: 'DeltaSol: Latest decoded packet'
+          type: ZABBIX_ACTIVE
+          key: deltasol.latest
+          delay: 5m
+          history: 7d
+          trends: '0'
+          value_type: TEXT
+          tags:
+            - tag: component
+              value: deltasol
+      triggers:
+        - uuid: d38c35a85c874b55b4fd594f2090745b
+          expression: 'last(/Template App DeltaSol VBus/deltasol.service.active)=0'
+          name: 'DeltaSol: Logger service is not running'
+          priority: HIGH
+          tags:
+            - tag: component
+              value: deltasol
+        - uuid: d72a067ee53e48559928a709e871b8e7
+          expression: 'last(/Template App DeltaSol VBus/deltasol.age)>180'
+          name: 'DeltaSol: No fresh decoded data for more than 3 minutes'
+          priority: WARNING
+          tags:
+            - tag: component
+              value: deltasol
+      discovery_rules:
+        - uuid: b7f0c7db5eb34b979d7c6acb2734bf70
+          name: 'DeltaSol: Numeric metrics discovery'
+          type: ZABBIX_ACTIVE
+          key: deltasol.discovery[numeric]
+          delay: 1h
+          item_prototypes:
+            - uuid: af58cce94ce34e76b60e611ee4f71704
+              name: 'DeltaSol: {#NAME}'
+              type: ZABBIX_ACTIVE
+              key: 'deltasol.metric[{#KEY}]'
+              delay: 30s
+              history: 30d
+              trends: 365d
+              value_type: FLOAT
+              units: '{#UNIT}'
+              tags:
+                - tag: component
+                  value: deltasol
+                - tag: source
+                  value: '{#SOURCE_NAME}'
+                - tag: metric
+                  value: '{#KEY}'
+                - tag: common_usage
+                  value: '{#COMMON_USAGE}'
+        - uuid: c3131d474d5b477280f7d7ce43a691c7
+          name: 'DeltaSol: Text metrics discovery'
+          type: ZABBIX_ACTIVE
+          key: deltasol.discovery[text]
+          delay: 1h
+          item_prototypes:
+            - uuid: c47fb8157f4841318b9c8e3e30d5f392
+              name: 'DeltaSol: {#NAME}'
+              type: ZABBIX_ACTIVE
+              key: 'deltasol.metric[{#KEY}]'
+              delay: 30s
+              history: 30d
+              trends: '0'
+              value_type: CHAR
+              tags:
+                - tag: component
+                  value: deltasol
+                - tag: source
+                  value: '{#SOURCE_NAME}'
+                - tag: metric
+                  value: '{#KEY}'
+                - tag: common_usage
+                  value: '{#COMMON_USAGE}'
+      valuemaps:
+        - uuid: ab01087a0fdb46a4a990c37fe0d927f2
+          name: 'Service state'
+          mappings:
+            - value: '0'
+              newvalue: Down
+            - value: '1'
+              newvalue: Up

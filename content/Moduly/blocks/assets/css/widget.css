@@ -1,0 +1,43 @@
+ .blocks-wrap {padding:12px; box-sizing:border-box; height:100%; overflow:auto;}
+.blocks-crumbs {display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:14px;}
+.blocks-crumbs button {background:transparent; color:inherit; border:1px solid #8886; border-radius:5px; padding:5px 10px; height:auto; white-space:normal;}
+.blocks-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px;}
+button.blocks-tile {display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:10px; min-height:132px; height:auto; padding:16px; border:0; border-radius:9px; text-align:left; white-space:normal; box-shadow:0 2px 5px #0003; cursor:pointer;}
+button.blocks-tile:hover {filter:brightness(1.1);}
+.blocks-tile:focus-visible {outline:3px solid currentColor; outline-offset:3px;}
+.blocks-title {font-weight:600; font-size:17px; overflow-wrap:anywhere;}
+.blocks-count {font-size:30px; line-height:1; font-weight:700;}
+.blocks-badge {display:inline-block; padding:3px 7px; border-radius:4px;}
+
+/* Header is available only while editing, including for widgets with Show header enabled. */
+.severity-blocks-view-mode .dashboard-grid-widget-header {display:none !important;}
+.severity-blocks-view-mode .dashboard-grid-widget-contents {margin-top:0 !important; border-radius:var(--surface-border-radius);}
+.blocks-wrap .blocks-grid .blocks-tile {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(min-content,1fr)); gap:4px; align-items:stretch;}
+.blocks-cell {display:flex; flex-direction:column; gap:4px; min-width:0; overflow-wrap:anywhere;}
+.blocks-cell span {max-width:100%; line-height:1.15; white-space:normal;}
+.blocks-position-0,.blocks-position-3,.blocks-position-6 {align-items:flex-start; text-align:left;}
+.blocks-position-1,.blocks-position-4,.blocks-position-7 {align-items:center; text-align:center;}
+.blocks-position-2,.blocks-position-5,.blocks-position-8 {align-items:flex-end; text-align:right;}
+.blocks-position-0,.blocks-position-1,.blocks-position-2 {justify-content:flex-start;}
+.blocks-position-3,.blocks-position-4,.blocks-position-5 {justify-content:center;}
+.blocks-position-6,.blocks-position-7,.blocks-position-8 {justify-content:flex-end;}
+/* Both modes share the available height after padding and navigation. */
+.blocks-wrap-tiles {display:flex; flex-direction:column; min-height:0;}
+.blocks-wrap-tiles > .blocks-crumbs {flex:none;}
+.blocks-wrap-tiles > .blocks-grid {flex:1; min-height:0; grid-auto-rows:minmax(min-content,1fr);}
+.blocks-wrap-tiles .blocks-grid .blocks-tile {box-sizing:border-box; min-height:0; min-width:0; grid-template-rows:repeat(3,auto);}
+.blocks-wrap-single > .blocks-single {grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr);}
+
+.blocks-item {position:relative; min-width:0; min-height:0;}
+.blocks-item > button.blocks-tile {width:100%; height:100%; box-sizing:border-box;}
+/* Edit the whole tile directly; descendants inherit the edge cursor. */
+.severity-blocks-widget:not(.severity-blocks-view-mode) .blocks-item {touch-action:none; user-select:none; cursor:move;}
+.severity-blocks-widget:not(.severity-blocks-view-mode) .blocks-item * {cursor:inherit; touch-action:none;}
+.blocks-wrap-tiles > .blocks-custom-grid {flex:none; grid-template-columns:repeat(120,minmax(0,1fr)); grid-template-rows:none; grid-auto-rows:4px; gap:0;}
+.blocks-summary {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; min-width:0; width:100%; flex:1;}
+.blocks-summary-cell {display:flex; flex-direction:column; justify-content:center; text-align:center; padding:6px; border-radius:4px; overflow-wrap:anywhere;}
+/* Keep legend labels inside their independently resizable box. */
+.blocks-legend {height:100%; box-sizing:border-box; padding:8px; border:1px solid #8886; border-radius:9px; background:var(--surface-color, #fff); overflow:hidden;}
+.blocks-summary {height:100%; grid-template-rows:repeat(2,minmax(0,1fr));}
+.blocks-summary-cell {min-width:0; min-height:0; overflow:hidden; font-size:13px;}
+.blocks-item > button.blocks-tile {overflow:hidden;}

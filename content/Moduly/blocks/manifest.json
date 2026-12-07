@@ -1,0 +1,31 @@
+{
+  "manifest_version": 2.0,
+  "id": "blocks",
+  "type": "widget",
+  "name": "Severity Blocks",
+  "namespace": "Blocks",
+  "version": "1.4.3",
+  "author": "Podly27",
+  "description": "Hierarchické dlaždice skupin hostů s aktuálními problémy.",
+  "widget": {
+    "js_class": "CWidgetBlocks",
+    "refresh_rate": 60,
+    "size": {
+      "width": 36,
+      "height": 6
+    }
+  },
+  "actions": {
+    "widget.blocks.view": {
+      "class": "WidgetView"
+    }
+  },
+  "assets": {
+    "js": [
+      "class.widget.js"
+    ],
+    "css": [
+      "widget.css"
+    ]
+  }
+}

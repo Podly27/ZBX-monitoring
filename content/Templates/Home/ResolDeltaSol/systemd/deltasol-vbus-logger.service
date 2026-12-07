@@ -1,0 +1,17 @@
+[Unit]
+Description=DeltaSol VBus raw logger
+After=local-fs.target
+
+[Service]
+Type=simple
+User=zabbix
+Group=zabbix
+SupplementaryGroups=dialout
+WorkingDirectory=/opt/deltasol
+ExecStart=/usr/bin/python3 /opt/deltasol/vbus_raw_logger.py --port /dev/ttyUSB0 --log-dir /opt/deltasol/logs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
