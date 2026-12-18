@@ -20,9 +20,9 @@ Triggers report missing API data and a paired-unit connection error. An optional
 1. Import `template_ventoxx_http.yaml` and link **Template Ventoxx HTTP** to a host.
 2. Set `{$VENTOXX.ADDRESS}` on the host to the IP address or DNS name of your unit. The address in the template is only a documentation example.
 3. If necessary, adjust `{$VENTOXX.SCHEME}`, `{$VENTOXX.PORT}`, `{$VENTOXX.PATH.STATE}`, `{$VENTOXX.TIMEOUT}`, `{$VENTOXX.UPDATE}` and `{$VENTOXX.NODATA}`. Set `{$VENTOXX.ALERT.SPEED0}` to `1` to enable the speed 0 alert.
-4. Check **Latest data** for the raw JSON and dependent items. The Zabbix server or proxy must be able to reach the unit.
+4. Check **Latest data** for `ventoxx.dstate` and the other dependent items. The raw JSON has history disabled. Network failures are discarded before JSON parsing. The API alert fires after five minutes without a device state by default. The Zabbix server or proxy must be able to reach the unit.
 
-The template is exported in Zabbix 6.0 format; verify the import and monitoring against your own Zabbix version and device before relying on it.
+The template is exported in Zabbix 8.0 format; verify the import and monitoring against your own Zabbix version and device before relying on it.
 
 ## Česky
 
@@ -42,6 +42,6 @@ Triggery upozorňují na chybějící data z API a chybu spojení se spárovanou
 1. Importujte `template_ventoxx_http.yaml` a připojte **Template Ventoxx HTTP** k hostu.
 2. Na hostu nastavte makro `{$VENTOXX.ADDRESS}` na IP adresu nebo DNS název své jednotky. Adresa v šabloně je pouze dokumentační příklad.
 3. Podle potřeby upravte makra `{$VENTOXX.SCHEME}`, `{$VENTOXX.PORT}`, `{$VENTOXX.PATH.STATE}`, `{$VENTOXX.TIMEOUT}`, `{$VENTOXX.UPDATE}` a `{$VENTOXX.NODATA}`. Nastavením `{$VENTOXX.ALERT.SPEED0}` na `1` zapnete upozornění na nulový stupeň ventilátoru.
-4. V **Latest data** zkontrolujte surový JSON a závislé položky. Zabbix server nebo proxy musí mít k jednotce síťový přístup.
+4. V **Latest data** ověřte `ventoxx.dstate` a další závislé položky. Historie surového JSON je vypnutá. Šablona zahazuje síťové chyby před zpracováním JSON. Ve výchozím nastavení upozorní po pěti minutách bez údaje o stavu zařízení. Zabbix server nebo proxy musí mít k jednotce síťový přístup.
 
-Šablona je exportována ve formátu Zabbix 6.0; před použitím ověřte import i monitoring se svou verzí Zabbixu a svým zařízením.
+Šablona je exportována ve formátu Zabbix 8.0; před použitím ověřte import i monitoring se svou verzí Zabbixu a svým zařízením.
