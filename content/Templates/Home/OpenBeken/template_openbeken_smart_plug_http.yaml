@@ -1,0 +1,3982 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 3dcd5bbe90534f9e8eb5c2d53756af63
+      name: Templates/Power
+  templates:
+    - uuid: 2d7d34b48a4a420aa3a97088d7b818c4
+      template: 'OpenBeken smart plug by HTTP'
+      name: 'OpenBeken smart plug by HTTP'
+      description: 'OpenBeken / OpenRTL smart plugs with energy metering. Read-only HTTP status, native info and web diagnostics. Set the host interface IP/DNS to the plug address. Dashboard includes electrical gauges, energy and native device diagnostics. Compatibility API may expose placeholder values; daily/hourly energy requires device time and enabled statistics. Gauge ranges are display scales, not device ratings.'
+      groups:
+        - name: Templates/Power
+      items:
+        - uuid: a54c911d8fca4b5588fe6ef6dcc18948
+          name: 'ICMP ping'
+          type: SIMPLE
+          key: icmpping
+          description: |
+            The host accessibility by ICMP ping.
+
+            0 - ICMP ping fails;
+            1 - ICMP ping successful.
+
+          valuemap:
+            name: 'OpenBeken: ICMP state'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: ee1e2ed1d1a245abb44112199d83ec25
+              expression: 'max(/OpenBeken smart plug by HTTP/icmpping,#3)=0'
+              name: 'ICMP Ping: Unavailable by ICMP ping'
+              priority: HIGH
+              description: 'Last three attempts returned timeout. Please check device connectivity.'
+              tags:
+                - tag: korelace_host
+                  value: '{HOST.HOST}'
+                - tag: korelace_typ
+                  value: openbeken_icmp
+                - tag: scope
+                  value: availability
+        - uuid: c7ed622680f7497fbdeb983a90a6b7a2
+          name: 'ICMP loss'
+          type: SIMPLE
+          key: icmppingloss
+          value_type: FLOAT
+          units: '%'
+          description: 'The percentage of lost packets.'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: b79d34eeb0dd424eb068c2da7786338c
+              expression: 'min(/OpenBeken smart plug by HTTP/icmppingloss,5m)>{$ICMP_LOSS_WARN} and min(/OpenBeken smart plug by HTTP/icmppingloss,5m)<100'
+              name: 'ICMP Ping: High ICMP ping loss'
+              opdata: 'Loss: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              description: 'ICMP packets loss detected.'
+              dependencies:
+                - name: 'ICMP Ping: Unavailable by ICMP ping'
+                  expression: 'max(/OpenBeken smart plug by HTTP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: availability
+                - tag: scope
+                  value: performance
+        - uuid: 8ab426ed7b36438495f49307fec276ff
+          name: 'ICMP response time'
+          type: SIMPLE
+          key: icmppingsec
+          value_type: FLOAT
+          units: s
+          description: 'The ICMP ping response time (in seconds).'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: fee61c31fa0f416bbb81ad1af5609e16
+              expression: 'avg(/OpenBeken smart plug by HTTP/icmppingsec,5m)>{$ICMP_RESPONSE_TIME_WARN}'
+              name: 'ICMP Ping: High ICMP ping response time'
+              opdata: 'Value: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              description: 'Average ICMP response time is too high.'
+              dependencies:
+                - name: 'ICMP Ping: High ICMP ping loss'
+                  expression: 'min(/OpenBeken smart plug by HTTP/icmppingloss,5m)>{$ICMP_LOSS_WARN} and min(/OpenBeken smart plug by HTTP/icmppingloss,5m)<100'
+                - name: 'ICMP Ping: Unavailable by ICMP ping'
+                  expression: 'max(/OpenBeken smart plug by HTTP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: availability
+                - tag: scope
+                  value: performance
+        - uuid: b9a31b58817d40dfb47c18c804c80bf0
+          name: 'OpenBeken: Spotřeba / Dnes'
+          type: DEPENDENT
+          key: obk.energy.day
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. '
+          master_item:
+            key: obk.energy.sum.day
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 62b49cf6380d472d956f38cb854326dc
+          name: 'OpenBeken: Energy increment'
+          type: DEPENDENT
+          key: obk.energy.delta
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. '
+          preprocessing:
+            - type: SIMPLE_CHANGE
+            - type: MULTIPLIER
+              parameters:
+                - '0.001'
+          master_item:
+            key: obk.status.StatusSNS.ENERGY.ConsumptionTotal
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 636ae22df3364054ade65b62b67ab8f9
+          name: 'OpenBeken: Spotřeba / Tato hodina'
+          type: DEPENDENT
+          key: obk.energy.hour
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          description: 'Spotřeba aktuální kalendářní hodiny, pouze od zahájení sběru přírůstků. kWh, Europe/Prague. Pomocný calculated součet a dependent výsledek. Výpadky nejsou odhadovány.'
+          master_item:
+            key: obk.energy.sum.hour
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: d91a6e05aac745bf94a471cc8a196bbf
+          name: 'OpenBeken: Spotřeba / Tento měsíc'
+          type: DEPENDENT
+          key: obk.energy.month
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. '
+          master_item:
+            key: obk.energy.sum.month
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: c25081891f6b439fb8d230da95bef971
+          name: 'OpenBeken: Energy calculation / Dnes'
+          type: CALCULATED
+          key: obk.energy.sum.day
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          params: 'sum(//obk.energy.delta,1d:now/d+1d)/(1-nodata(//obk.energy.delta,3m))'
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. Pomocný součet přírůstků od začátku období. Konec okna je v budoucnosti; zahrnuje pouze již přijatá měření. Dostupnost zdroje je kontrolována na výsledné dependent položce.'
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)(?:division by zero|divide by zero|item "[^"]*/obk\.energy\.delta" is not supported|not enough data.*obk\.energy\.delta)'
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 8235a92d49624d6fa695ed5c815b4efe
+          name: 'OpenBeken: Energy calculation / Tato hodina'
+          type: CALCULATED
+          key: obk.energy.sum.hour
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          params: 'sum(//obk.energy.delta,1h:now/h+1h)/(1-nodata(//obk.energy.delta,3m))'
+          description: 'Spotřeba aktuální kalendářní hodiny, pouze od zahájení sběru přírůstků. kWh, Europe/Prague. Pomocný calculated součet a dependent výsledek. Výpadky nejsou odhadovány.'
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)(?:division by zero|divide by zero|item "[^"]*/obk\.energy\.delta" is not supported|not enough data.*obk\.energy\.delta)'
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 7d16b506422f472fb7554498022605ff
+          name: 'OpenBeken: Energy calculation / Tento měsíc'
+          type: CALCULATED
+          key: obk.energy.sum.month
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          params: 'sum(//obk.energy.delta,31d:now/M+31d)/(1-nodata(//obk.energy.delta,3m))'
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. Pomocný součet přírůstků od začátku období. Konec okna je v budoucnosti; zahrnuje pouze již přijatá měření. Dostupnost zdroje je kontrolována na výsledné dependent položce.'
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)(?:division by zero|divide by zero|item "[^"]*/obk\.energy\.delta" is not supported|not enough data.*obk\.energy\.delta)'
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 15b407517358485882ab43182f5abe35
+          name: 'OpenBeken: Energy calculation / Tento týden'
+          type: CALCULATED
+          key: obk.energy.sum.week
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          params: 'sum(//obk.energy.delta,7d:now/w+7d)/(1-nodata(//obk.energy.delta,3m))'
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. Pomocný součet přírůstků od začátku období. Konec okna je v budoucnosti; zahrnuje pouze již přijatá měření. Dostupnost zdroje je kontrolována na výsledné dependent položce.'
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)(?:division by zero|divide by zero|item "[^"]*/obk\.energy\.delta" is not supported|not enough data.*obk\.energy\.delta)'
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 1351ffde81e0449782c3feac7f781cb8
+          name: 'OpenBeken: Energy calculation / Tento rok'
+          type: CALCULATED
+          key: obk.energy.sum.year
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          params: 'sum(//obk.energy.delta,366d:now/y+366d)/(1-nodata(//obk.energy.delta,3m))'
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. Pomocný součet přírůstků od začátku období. Konec okna je v budoucnosti; zahrnuje pouze již přijatá měření. Dostupnost zdroje je kontrolována na výsledné dependent položce.'
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)(?:division by zero|divide by zero|item "[^"]*/obk\.energy\.delta" is not supported|not enough data.*obk\.energy\.delta)'
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 88abec59811a418ca619b5c6290c6a08
+          name: 'OpenBeken: Spotřeba / Tento týden'
+          type: DEPENDENT
+          key: obk.energy.week
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. '
+          master_item:
+            key: obk.energy.sum.week
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 1e1cf4bb263743d0a13e66deea7bc654
+          name: 'OpenBeken: Spotřeba / Tento rok'
+          type: DEPENDENT
+          key: obk.energy.year
+          history: 400d
+          value_type: FLOAT
+          trends: 1825d
+          units: kWh
+          description: 'Kalendářní spotřeba od nasazení měření. Europe/Prague (časová zóna serveru). Neúplná období a výpadky nejsou doplňovány odhadem. Reset čítače a první vzorek po restartu preprocessing nezapočítá. Hranice období má rozlišení intervalu měření. '
+          master_item:
+            key: obk.energy.sum.year
+          tags:
+            - tag: component
+              value: energy-periods
+        - uuid: 160131d6d6d2464593ef179738e8ecdd
+          name: 'OpenBeken: build'
+          type: DEPENDENT
+          key: obk.info.build
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field build.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["build"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: b9d0ae9d2d3b46c4b09e096412fe2e29
+          name: 'OpenBeken: chipset'
+          type: DEPENDENT
+          key: obk.info.chipset
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field chipset.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["chipset"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: 73d6fb827a844a6d8c56bc3d9a52309e
+          name: 'OpenBeken: flags'
+          type: DEPENDENT
+          key: obk.info.flags
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field flags.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["flags"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: a573f6b656bb4fc3b6837d2a10d07a51
+          name: 'OpenBeken: ip'
+          type: DEPENDENT
+          key: obk.info.ip
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field ip.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["ip"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: 2fb995484ba745b494c32aaeaf902598
+          name: 'OpenBeken: mac'
+          type: DEPENDENT
+          key: obk.info.mac
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field mac.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["mac"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: d7284724c42d444dad954ec08605bcbd
+          name: 'OpenBeken: mqtthost'
+          type: DEPENDENT
+          key: obk.info.mqtthost
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field mqtthost.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["mqtthost"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: 857e604c610a41b89fc0ee16a5639252
+          name: 'OpenBeken: mqtttopic'
+          type: DEPENDENT
+          key: obk.info.mqtttopic
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field mqtttopic.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["mqtttopic"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: 1694a584c1a2473faad1640c3642feb9
+          name: 'OpenBeken: shortName'
+          type: DEPENDENT
+          key: obk.info.shortName
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field shortName.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["shortName"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: 39ebb11e0e8a4f4aa8750dd2072718c8
+          name: 'OpenBeken: startcmd'
+          type: DEPENDENT
+          key: obk.info.startcmd
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field startcmd.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["startcmd"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: ce39575cb1964501b72258cd85892cfb
+          name: 'OpenBeken: supportsClientDeviceDB'
+          type: DEPENDENT
+          key: obk.info.supportsClientDeviceDB
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field supportsClientDeviceDB.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["supportsClientDeviceDB"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: 89ab270fbb264cec8fd607703d80fd40
+          name: 'OpenBeken: supportsSSDP'
+          type: DEPENDENT
+          key: obk.info.supportsSSDP
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /api/info; JSON field supportsSSDP.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["supportsSSDP"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: b5b1a2ed38e94cb08ae18046bc675202
+          name: 'OpenBeken: uptime_s'
+          type: DEPENDENT
+          key: obk.info.uptime_s
+          value_type: FLOAT
+          units: s
+          description: 'Read-only OpenBeken /api/info; JSON field uptime_s.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["uptime_s"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: b942a7a0900541efaa313fafdce179df
+          name: 'OpenBeken: webapp'
+          type: DEPENDENT
+          key: obk.info.webapp
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /api/info; JSON field webapp.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["webapp"]'
+          master_item:
+            key: obk.raw.info
+          tags:
+            - tag: component
+              value: device
+        - uuid: eadd181f1a55406e832437295ab872d3
+          name: 'OpenBeken: Raw info'
+          type: HTTP_AGENT
+          key: obk.raw.info
+          delay: 5m
+          history: 7d
+          value_type: TEXT
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)^Cannot perform request:.*(?:No route to host|Network is unreachable|Host is unreachable|Connection refused|Could(?: not|n''t) connect to server|timed out|Timeout was reached|Connection reset by peer|Empty reply from server|Server returned nothing|Could not resolve host)'
+          timeout: 10s
+          url: '{$OBK.SCHEME}://{HOST.CONN}:{$OBK.PORT}/api/info'
+          tags:
+            - tag: component
+              value: raw
+        - uuid: a54c0d3268234cacb00e5896f21da47d
+          name: 'OpenBeken: Raw status'
+          type: HTTP_AGENT
+          key: obk.raw.status
+          history: 7d
+          value_type: TEXT
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)^Cannot perform request:.*(?:No route to host|Network is unreachable|Host is unreachable|Connection refused|Could(?: not|n''t) connect to server|timed out|Timeout was reached|Connection reset by peer|Empty reply from server|Server returned nothing|Could not resolve host)'
+          timeout: 10s
+          url: '{$OBK.SCHEME}://{HOST.CONN}:{$OBK.PORT}/cm?cmnd=Status%200'
+          tags:
+            - tag: component
+              value: raw
+          triggers:
+            - uuid: e976142e985b4f13907f466ead60a495
+              expression: 'nodata(/OpenBeken smart plug by HTTP/obk.raw.status,5m)=1'
+              name: 'OpenBeken: No HTTP monitoring data for 5 minutes'
+              priority: AVERAGE
+              dependencies:
+                - name: 'ICMP Ping: Unavailable by ICMP ping'
+                  expression: 'max(/OpenBeken smart plug by HTTP/icmpping,#3)=0'
+              tags:
+                - tag: korelace_host
+                  value: '{HOST.HOST}'
+                - tag: korelace_typ
+                  value: openbeken_http
+        - uuid: f24672ca07f74f3eb49f8798ac962a7b
+          name: 'OpenBeken: Raw web'
+          type: HTTP_AGENT
+          key: obk.raw.web
+          delay: 5m
+          history: 7d
+          value_type: TEXT
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '0'
+                - '(?i)^Cannot perform request:.*(?:No route to host|Network is unreachable|Host is unreachable|Connection refused|Could(?: not|n''t) connect to server|timed out|Timeout was reached|Connection reset by peer|Empty reply from server|Server returned nothing|Could not resolve host)'
+          timeout: 10s
+          url: '{$OBK.SCHEME}://{HOST.CONN}:{$OBK.PORT}/'
+          tags:
+            - tag: component
+              value: raw
+        - uuid: d7ae933db0df4ce2903aaa17488c96cb
+          name: 'OpenBeken: Relay state calculation'
+          type: CALCULATED
+          key: obk.relay.state
+          delay: 30s
+          history: 14d
+          trends: '0'
+          params: '2*nodata(//obk.status.Status.Power,3m)+(1-nodata(//obk.status.Status.Power,3m))*last(//obk.status.Status.Power)'
+          description: '0=OFF, 1=ON, 2=DICONNECT. No valid Status.Power sample for 3 minutes means disconnected; checked every 30 seconds. Unsupported calculation/source or no initial value is converted to 2=DICONNECT by Check for not supported preprocessing. Monitoring only, no relay commands.'
+          valuemap:
+            name: 'OpenBeken: Relay three states'
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '-1'
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '2'
+          tags:
+            - tag: component
+              value: relay-state
+        - uuid: d269c769aebe4f90bfb5b7f48dfb64d1
+          name: 'OpenBeken: Status / ButtonRetain'
+          type: DEPENDENT
+          key: obk.status.Status.ButtonRetain
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.ButtonRetain. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["ButtonRetain"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 5c69827bd43347ae907c6220775f2e98
+          name: 'OpenBeken: Status / ButtonTopic'
+          type: DEPENDENT
+          key: obk.status.Status.ButtonTopic
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.ButtonTopic. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["ButtonTopic"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: be8e1dfbad3c4bb69d02430d3076d34a
+          name: 'OpenBeken: Status / DeviceName'
+          type: DEPENDENT
+          key: obk.status.Status.DeviceName
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.DeviceName. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["DeviceName"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 4bf530e73b0b4aff98d7461f0ec90b5c
+          name: 'OpenBeken: Status / FriendlyName'
+          type: DEPENDENT
+          key: obk.status.Status.FriendlyName
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.FriendlyName. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["FriendlyName"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 40557d0206ae4989900334d723c0dea3
+          name: 'OpenBeken: Status / InfoRetain'
+          type: DEPENDENT
+          key: obk.status.Status.InfoRetain
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.InfoRetain. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["InfoRetain"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 967136969c6044719d2bdd4f4b8789ca
+          name: 'OpenBeken: Status / LedMask'
+          type: DEPENDENT
+          key: obk.status.Status.LedMask
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.LedMask. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["LedMask"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 76117e67f86f41a4ad529218ec9a5dd4
+          name: 'OpenBeken: Status / LedState'
+          type: DEPENDENT
+          key: obk.status.Status.LedState
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.LedState. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["LedState"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: f78f84591b24431aaeae59ddff20f747
+          name: 'OpenBeken: Status / Module'
+          type: DEPENDENT
+          key: obk.status.Status.Module
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.Module. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["Module"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 8bd7c28549604f6e90df28a744b568e0
+          name: 'OpenBeken: Status / Power'
+          type: DEPENDENT
+          key: obk.status.Status.Power
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.Power. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          valuemap:
+            name: 'OpenBeken: Power'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["Power"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 56d9d76b7f0a4c99896852d5740ef6ac
+          name: 'OpenBeken: Status / PowerOnState'
+          type: DEPENDENT
+          key: obk.status.Status.PowerOnState
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.PowerOnState. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["PowerOnState"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: eb8d80c896c744b0abda75fdc9d96721
+          name: 'OpenBeken: Status / PowerRetain'
+          type: DEPENDENT
+          key: obk.status.Status.PowerRetain
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.PowerRetain. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["PowerRetain"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 01522f7eaa10427ba3f04217aff84d10
+          name: 'OpenBeken: Status / SaveData'
+          type: DEPENDENT
+          key: obk.status.Status.SaveData
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.SaveData. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["SaveData"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 4f424e80749144a59d45c95074930181
+          name: 'OpenBeken: Status / SaveState'
+          type: DEPENDENT
+          key: obk.status.Status.SaveState
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.SaveState. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["SaveState"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 7d1e179739bc4884afc54d26afc7b5c2
+          name: 'OpenBeken: Status / SensorRetain'
+          type: DEPENDENT
+          key: obk.status.Status.SensorRetain
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.SensorRetain. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["SensorRetain"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: e8817375303a49c08913d25ac3ab8bc1
+          name: 'OpenBeken: Status / StateRetain'
+          type: DEPENDENT
+          key: obk.status.Status.StateRetain
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.StateRetain. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["StateRetain"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 47abe7511af64efe99ad604dfcf4fc98
+          name: 'OpenBeken: Status / SwitchMode'
+          type: DEPENDENT
+          key: obk.status.Status.SwitchMode
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.SwitchMode. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["SwitchMode"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 1adb45b45f4d4d25add89264c54f2e83
+          name: 'OpenBeken: Status / SwitchRetain'
+          type: DEPENDENT
+          key: obk.status.Status.SwitchRetain
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.SwitchRetain. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["SwitchRetain"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: 925a1d62728c454fa451901521654e61
+          name: 'OpenBeken: Status / SwitchTopic'
+          type: DEPENDENT
+          key: obk.status.Status.SwitchTopic
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.SwitchTopic. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["SwitchTopic"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: d51e8298f92241fdaf05330520532a1c
+          name: 'OpenBeken: Status / Topic'
+          type: DEPENDENT
+          key: obk.status.Status.Topic
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field Status.Topic. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["Status"]["Topic"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: Status
+        - uuid: dd3fd3c6c1644875a3e972696d094c36
+          name: 'OpenBeken: StatusFWR / Boot'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.Boot
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.Boot. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["Boot"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: f45284c2e8f74a4cb4029eefa17acc6d
+          name: 'OpenBeken: StatusFWR / BuildDateTime'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.BuildDateTime
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.BuildDateTime. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["BuildDateTime"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: 2fb40c33c37f43d78030a50ef1592fea
+          name: 'OpenBeken: StatusFWR / Core'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.Core
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.Core. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["Core"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: c5dbabbcd9264b049e34de9c89831af1
+          name: 'OpenBeken: StatusFWR / CpuFrequency'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.CpuFrequency
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.CpuFrequency. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["CpuFrequency"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: 7391a5e13d7d4d02a5e9f3a3b0f65e27
+          name: 'OpenBeken: StatusFWR / CR'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.CR
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.CR. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["CR"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: 1389eb94ceb248f0b389c2a3493b29a2
+          name: 'OpenBeken: StatusFWR / Hardware'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.Hardware
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.Hardware. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["Hardware"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: b167a2d0c5cb4001a521509a331a750c
+          name: 'OpenBeken: StatusFWR / SDK'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.SDK
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.SDK. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["SDK"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: 1fc2b05c91f144f8836179daadf74a13
+          name: 'OpenBeken: StatusFWR / Version'
+          type: DEPENDENT
+          key: obk.status.StatusFWR.Version
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusFWR.Version. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusFWR"]["Version"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusFWR
+        - uuid: 6c39b4a265564ad1a154ff2bbb3afc4e
+          name: 'OpenBeken: StatusLOG / LogHost'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.LogHost
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.LogHost. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["LogHost"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: 7241c02b87194d2c9454eb7aa1ab1eb4
+          name: 'OpenBeken: StatusLOG / LogPort'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.LogPort
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.LogPort. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["LogPort"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: 273225e18397401b98d0214ee63985bd
+          name: 'OpenBeken: StatusLOG / MqttLog'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.MqttLog
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.MqttLog. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["MqttLog"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: c9149142a1dd442bafc6116258fa642c
+          name: 'OpenBeken: StatusLOG / Resolution'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.Resolution
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.Resolution. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["Resolution"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: b8f17b709ffb4e71a72006a3dd127d90
+          name: 'OpenBeken: StatusLOG / SerialLog'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.SerialLog
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.SerialLog. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["SerialLog"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: 2a0e9238478b4a618662002fbce4d487
+          name: 'OpenBeken: StatusLOG / SetOption'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.SetOption
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.SetOption. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["SetOption"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: 6abc908550964069b710d5b1ca6be5be
+          name: 'OpenBeken: StatusLOG / SSId1'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.SSId1
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.SSId1. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["SSId1"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: fb373c672e8d41599c15bbfbbac5a669
+          name: 'OpenBeken: StatusLOG / SSId2'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.SSId2
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.SSId2. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["SSId2"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: 903310827a3b42ec93ae3714de8c146e
+          name: 'OpenBeken: StatusLOG / SysLog'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.SysLog
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.SysLog. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["SysLog"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: 44bb1e7295d746da9bc2e8240728ff0b
+          name: 'OpenBeken: StatusLOG / TelePeriod'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.TelePeriod
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.TelePeriod. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["TelePeriod"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: c8d2b04cc94b47cc93e60adb452bcbb9
+          name: 'OpenBeken: StatusLOG / WebLog'
+          type: DEPENDENT
+          key: obk.status.StatusLOG.WebLog
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusLOG.WebLog. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusLOG"]["WebLog"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusLOG
+        - uuid: 27cdb12d9d4540cf81753041e6cc0acc
+          name: 'OpenBeken: StatusMEM / Drivers'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.Drivers
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.Drivers. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["Drivers"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: fdf8275cbab64037aaed1e18affc36a1
+          name: 'OpenBeken: StatusMEM / Features'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.Features
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.Features. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["Features"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: c29a8b6dde0045f8b9d647f859b9e03d
+          name: 'OpenBeken: StatusMEM / FlashChipId'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.FlashChipId
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.FlashChipId. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["FlashChipId"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: bb9683cb3eec4ce1a2f000c780949c18
+          name: 'OpenBeken: StatusMEM / FlashFrequency'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.FlashFrequency
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.FlashFrequency. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["FlashFrequency"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: 5b1e4f843998437c9305c81e0c8764a1
+          name: 'OpenBeken: StatusMEM / FlashMode'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.FlashMode
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.FlashMode. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["FlashMode"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: d63b11d2681e49ce8ab017a05b622a27
+          name: 'OpenBeken: StatusMEM / FlashSize'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.FlashSize
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.FlashSize. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["FlashSize"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: b1079df60e6e49a9893bbde44abd9768
+          name: 'OpenBeken: StatusMEM / Free'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.Free
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.Free. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["Free"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: 0ae3baa7d3ce48198a1f02fb638c0c40
+          name: 'OpenBeken: StatusMEM / Heap'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.Heap
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.Heap. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["Heap"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: 9942be69deb54ada8bdb27ba8899c854
+          name: 'OpenBeken: StatusMEM / ProgramFlashSize'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.ProgramFlashSize
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.ProgramFlashSize. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["ProgramFlashSize"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: f83665edb61347b4b39d97d22f44225d
+          name: 'OpenBeken: StatusMEM / ProgramSize'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.ProgramSize
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.ProgramSize. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["ProgramSize"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: 19522c5c46764a628a97d75bd8fcab34
+          name: 'OpenBeken: StatusMEM / Sensors'
+          type: DEPENDENT
+          key: obk.status.StatusMEM.Sensors
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMEM.Sensors. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMEM"]["Sensors"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMEM
+        - uuid: 87dbb22e91ab49ef8a80dc694604fc12
+          name: 'OpenBeken: StatusMQT / KEEPALIVE'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.KEEPALIVE
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.KEEPALIVE. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["KEEPALIVE"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: fd725f8c09fb4b68bb46f8da6ae9ee0c
+          name: 'OpenBeken: StatusMQT / MAX_PACKET_SIZE'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.MAX_PACKET_SIZE
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.MAX_PACKET_SIZE. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["MAX_PACKET_SIZE"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: 8db22143585d46119f388b8e0bb21cf9
+          name: 'OpenBeken: StatusMQT / MqttClient'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.MqttClient
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.MqttClient. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["MqttClient"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: 25660a8e697549239429304430bdcc8c
+          name: 'OpenBeken: StatusMQT / MqttClientMask'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.MqttClientMask
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.MqttClientMask. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["MqttClientMask"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: 61277be51573444788ffababad690eba
+          name: 'OpenBeken: StatusMQT / MqttCount'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.MqttCount
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.MqttCount. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["MqttCount"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: 622c4d7e636c4ef68869c6f7809b90e2
+          name: 'OpenBeken: StatusMQT / MqttHost'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.MqttHost
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.MqttHost. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["MqttHost"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: ab17896913604043a859036ea7060aad
+          name: 'OpenBeken: StatusMQT / MqttPort'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.MqttPort
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.MqttPort. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["MqttPort"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: 9f264e66fc0345e49cf50434eaec274f
+          name: 'OpenBeken: StatusMQT / MqttUser'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.MqttUser
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.MqttUser. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["MqttUser"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: 9050a4a851f545f0b0cab1d9eee85a90
+          name: 'OpenBeken: StatusMQT / SOCKET_TIMEOUT'
+          type: DEPENDENT
+          key: obk.status.StatusMQT.SOCKET_TIMEOUT
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusMQT.SOCKET_TIMEOUT. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusMQT"]["SOCKET_TIMEOUT"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusMQT
+        - uuid: 0bcf44e3eaa047fcab1f5d0fe46662f9
+          name: 'OpenBeken: StatusNET / DNSServer1'
+          type: DEPENDENT
+          key: obk.status.StatusNET.DNSServer1
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.DNSServer1. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["DNSServer1"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: 319a2ddfbf274b36bc29e282af476a90
+          name: 'OpenBeken: StatusNET / DNSServer2'
+          type: DEPENDENT
+          key: obk.status.StatusNET.DNSServer2
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.DNSServer2. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["DNSServer2"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: ba708ad9cfe545288df8a5bf24db560c
+          name: 'OpenBeken: StatusNET / Gateway'
+          type: DEPENDENT
+          key: obk.status.StatusNET.Gateway
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.Gateway. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["Gateway"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: 46e71c44ea824b26907eae29b12748a2
+          name: 'OpenBeken: StatusNET / Hostname'
+          type: DEPENDENT
+          key: obk.status.StatusNET.Hostname
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.Hostname. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["Hostname"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: 42bac840696247aa8657af4554948b17
+          name: 'OpenBeken: StatusNET / HTTP_API'
+          type: DEPENDENT
+          key: obk.status.StatusNET.HTTP_API
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.HTTP_API. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["HTTP_API"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: ac08c3fb41d448bdb17990aa26f7696f
+          name: 'OpenBeken: StatusNET / IPAddress'
+          type: DEPENDENT
+          key: obk.status.StatusNET.IPAddress
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.IPAddress. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["IPAddress"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: d6928095475b4d2bb0d6fe71cc5ad826
+          name: 'OpenBeken: StatusNET / Mac'
+          type: DEPENDENT
+          key: obk.status.StatusNET.Mac
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.Mac. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["Mac"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: f9b8ae3afe454a479fcd1fa67eedcfdf
+          name: 'OpenBeken: StatusNET / Subnetmask'
+          type: DEPENDENT
+          key: obk.status.StatusNET.Subnetmask
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.Subnetmask. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["Subnetmask"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: 36ce4695588a4b25aad15d16641e81dc
+          name: 'OpenBeken: StatusNET / Webserver'
+          type: DEPENDENT
+          key: obk.status.StatusNET.Webserver
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.Webserver. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["Webserver"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: 5af28417e04845f9a1e78ba7d062e601
+          name: 'OpenBeken: StatusNET / WifiConfig'
+          type: DEPENDENT
+          key: obk.status.StatusNET.WifiConfig
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.WifiConfig. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["WifiConfig"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: a84a0e37eecf41a9a713b2d439fc87e7
+          name: 'OpenBeken: StatusNET / WifiPower'
+          type: DEPENDENT
+          key: obk.status.StatusNET.WifiPower
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusNET.WifiPower. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusNET"]["WifiPower"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusNET
+        - uuid: 6e4af2cc7b084cacb1c26ca96a727cde
+          name: 'OpenBeken: StatusPRM / Baudrate'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.Baudrate
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.Baudrate. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["Baudrate"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: dacc5e9e0e9b4d6a98b47ac884f1af14
+          name: 'OpenBeken: StatusPRM / BCResetTime'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.BCResetTime
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.BCResetTime. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["BCResetTime"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 4a7677d53b5d4d9983b91d83f6e5673f
+          name: 'OpenBeken: StatusPRM / BootCount'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.BootCount
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.BootCount. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["BootCount"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 535ea0ec9c1a4996b50e6cc56c4457db
+          name: 'OpenBeken: StatusPRM / CfgHolder'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.CfgHolder
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.CfgHolder. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["CfgHolder"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 9a746cde7b74413ab32ab4aaecb65bf8
+          name: 'OpenBeken: StatusPRM / GroupTopic'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.GroupTopic
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.GroupTopic. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["GroupTopic"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: e67d33bd80f14a1f9b94d26d12580fa2
+          name: 'OpenBeken: StatusPRM / OtaUrl'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.OtaUrl
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.OtaUrl. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["OtaUrl"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 8968ec96984243e699bee237fb5164cc
+          name: 'OpenBeken: StatusPRM / RestartReason'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.RestartReason
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.RestartReason. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["RestartReason"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 7ac1d5e55fff4a4fa612cb7665c35db6
+          name: 'OpenBeken: StatusPRM / SaveAddress'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.SaveAddress
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.SaveAddress. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["SaveAddress"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 1efab34d48334ac484e4b00cc3df0451
+          name: 'OpenBeken: StatusPRM / SaveCount'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.SaveCount
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.SaveCount. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["SaveCount"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 72f1a5b94c054072958544a31f1242ac
+          name: 'OpenBeken: StatusPRM / SerialConfig'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.SerialConfig
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.SerialConfig. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["SerialConfig"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 46e5fc66dc504c17ba60bc8b49f70126
+          name: 'OpenBeken: StatusPRM / Sleep'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.Sleep
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.Sleep. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["Sleep"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: 04fb75812748435a8f63112200eced37
+          name: 'OpenBeken: StatusPRM / StartupUTC'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.StartupUTC
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.StartupUTC. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["StartupUTC"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: a6855cab2488449c9a9670c08059f615
+          name: 'OpenBeken: StatusPRM / Uptime'
+          type: DEPENDENT
+          key: obk.status.StatusPRM.Uptime
+          value_type: FLOAT
+          units: s
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusPRM.Uptime. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusPRM"]["Uptime"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusPRM
+        - uuid: c5f4cc7e5444421690d8ecfbf61b9e99
+          name: 'OpenBeken: StatusSNS / ENERGY / ApparentPower'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.ApparentPower
+          value_type: FLOAT
+          units: VA
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.ApparentPower. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["ApparentPower"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: 53dcf1b9660546c0b68e375b2253f2b1
+          name: 'OpenBeken: StatusSNS / ENERGY / ConsumptionLastHour'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.ConsumptionLastHour
+          value_type: FLOAT
+          units: Wh
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.ConsumptionLastHour. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative. Currently unavailable: device time is not synchronized and energy statistics are disabled; zero is not a valid daily/hourly measurement.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["ConsumptionLastHour"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: b4818628d5cc4c74bca4d0982201cc84
+          name: 'OpenBeken: StatusSNS / ENERGY / ConsumptionTotal'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.ConsumptionTotal
+          value_type: FLOAT
+          units: Wh
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.ConsumptionTotal. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["ConsumptionTotal"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: 88f24c0492c44694871161200eba48c2
+          name: 'OpenBeken: StatusSNS / ENERGY / Current'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.Current
+          value_type: FLOAT
+          units: A
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.Current. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["Current"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: aa7553f30dda4f3d97435443e2a05f05
+          name: 'OpenBeken: StatusSNS / ENERGY / Factor'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.Factor
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.Factor. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["Factor"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: 1b6cad9435ed457b97580a08bbfb9a13
+          name: 'OpenBeken: StatusSNS / ENERGY / Frequency'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.Frequency
+          value_type: FLOAT
+          units: Hz
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.Frequency. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative. BL0937 does not provide frequency on this device; API currently returns zero.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["Frequency"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: cdb61d86139f4f059a2e176164310e5e
+          name: 'OpenBeken: StatusSNS / ENERGY / Power'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.Power
+          value_type: FLOAT
+          units: W
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.Power. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["Power"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: e6cd906710d245ae936d418b8927e166
+          name: 'OpenBeken: StatusSNS / ENERGY / ReactivePower'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.ReactivePower
+          value_type: FLOAT
+          units: var
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.ReactivePower. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["ReactivePower"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: 6241d3c1027f495a8938830dad0f8c13
+          name: 'OpenBeken: StatusSNS / ENERGY / Voltage'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.Voltage
+          value_type: FLOAT
+          units: V
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.Voltage. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["Voltage"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: 30d2820d9afe4eac86476046b37bea55
+          name: 'OpenBeken: StatusSNS / ENERGY / Yesterday'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.ENERGY.Yesterday
+          value_type: FLOAT
+          units: Wh
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.ENERGY.Yesterday. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative. Currently unavailable: device time is not synchronized and energy statistics are disabled; zero is not a valid daily/hourly measurement.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["ENERGY"]["Yesterday"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: b78bb7a08ef54209a508d2e7d40de3c5
+          name: 'OpenBeken: StatusSNS / Time'
+          type: DEPENDENT
+          key: obk.status.StatusSNS.Time
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSNS.Time. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSNS"]["Time"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSNS
+        - uuid: 110ba6daa52649169d0335dd10c73b42
+          name: 'OpenBeken: StatusSTS / Heap'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Heap
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Heap. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Heap"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 2dacc5bb1f7b4ebf88de7b86adce87ff
+          name: 'OpenBeken: StatusSTS / LoadAvg'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.LoadAvg
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.LoadAvg. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["LoadAvg"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: c250e20652fc49428ef9ca96542b4b42
+          name: 'OpenBeken: StatusSTS / MqttCount'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.MqttCount
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.MqttCount. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["MqttCount"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: b507dbc8f9634adaad3f8a92c7e5be0a
+          name: 'OpenBeken: StatusSTS / POWER'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.POWER
+          history: 14d
+          value_type: TEXT
+          description: 'ON / OFF from Status.Power while fresh; DICONNECT after 3 minutes without a valid relay sample. Evaluated every 30 seconds, automatically recovers when data returns. Original text item ID and history retained. No relay control.'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - 'var states = {"0":"OFF", "1":"ON", "2":"DICONNECT"}; var key = String(Number(value)); if (!Object.prototype.hasOwnProperty.call(states,key)) { throw "Invalid relay state: " + value; } return states[key];'
+          master_item:
+            key: obk.relay.state
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 3259396b833e42dc80f8f00a9fcb1c39
+          name: 'OpenBeken: StatusSTS / Sleep'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Sleep
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Sleep. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Sleep"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: a9dc90ea5ef5432391f24813af946a15
+          name: 'OpenBeken: StatusSTS / SleepMode'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.SleepMode
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.SleepMode. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["SleepMode"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: a3f8f2e8a449449e9c50c07e2d3b1cc5
+          name: 'OpenBeken: StatusSTS / Time'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Time
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Time. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Time"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 38088a91311841cea7f9906d1ce60c6b
+          name: 'OpenBeken: StatusSTS / Uptime'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Uptime
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Uptime. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Uptime"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: dc5e347d302943a9bab8effc06e74367
+          name: 'OpenBeken: StatusSTS / UptimeSec'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.UptimeSec
+          value_type: FLOAT
+          units: s
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.UptimeSec. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["UptimeSec"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 250b2e8ac85f4fb5b7bdc583de0dca62
+          name: 'OpenBeken: StatusSTS / Wifi / AP'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.AP
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.AP. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["AP"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: dd04bde320e2461fa6d2d7fe6d5b6950
+          name: 'OpenBeken: StatusSTS / Wifi / BSSId'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.BSSId
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.BSSId. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["BSSId"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 6a91196d887248ec8821cc3feb19f3a9
+          name: 'OpenBeken: StatusSTS / Wifi / Channel'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.Channel
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.Channel. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["Channel"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 6293a53f04264baea432e92bf947d4d6
+          name: 'OpenBeken: StatusSTS / Wifi / Downtime'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.Downtime
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.Downtime. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["Downtime"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: f2b920fb54de405c8faa56758c96b418
+          name: 'OpenBeken: StatusSTS / Wifi / LinkCount'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.LinkCount
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.LinkCount. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["LinkCount"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 65b460ffad024f1eaeccd9e43fbc15d5
+          name: 'OpenBeken: StatusSTS / Wifi / Mode'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.Mode
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.Mode. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["Mode"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 328c386b1b5c40688712fc83009fdddb
+          name: 'OpenBeken: StatusSTS / Wifi / RSSI'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.RSSI
+          value_type: FLOAT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.RSSI. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["RSSI"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: e9eb7ce833504fe8895a954eb98005e4
+          name: 'OpenBeken: StatusSTS / Wifi / Signal'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.Signal
+          value_type: FLOAT
+          units: dBm
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.Signal. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["Signal"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 14a7b4572b7e4762ab76173ea7c1b39a
+          name: 'OpenBeken: StatusSTS / Wifi / SSId'
+          type: DEPENDENT
+          key: obk.status.StatusSTS.Wifi.SSId
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusSTS.Wifi.SSId. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusSTS"]["Wifi"]["SSId"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusSTS
+        - uuid: 13ca6428f764442eae46f10b1a640763
+          name: 'OpenBeken: StatusTIM / EndDST'
+          type: DEPENDENT
+          key: obk.status.StatusTIM.EndDST
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusTIM.EndDST. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusTIM"]["EndDST"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusTIM
+        - uuid: 3691de2415b34748aaaf6fa58b1ce537
+          name: 'OpenBeken: StatusTIM / Local'
+          type: DEPENDENT
+          key: obk.status.StatusTIM.Local
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusTIM.Local. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusTIM"]["Local"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusTIM
+        - uuid: 8afe12b79c1d4e59b0e5073d771466d8
+          name: 'OpenBeken: StatusTIM / StartDST'
+          type: DEPENDENT
+          key: obk.status.StatusTIM.StartDST
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusTIM.StartDST. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusTIM"]["StartDST"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusTIM
+        - uuid: dbfd264ebba740cf9932994c426786ae
+          name: 'OpenBeken: StatusTIM / Sunrise'
+          type: DEPENDENT
+          key: obk.status.StatusTIM.Sunrise
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusTIM.Sunrise. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusTIM"]["Sunrise"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusTIM
+        - uuid: 9c21b8832475432c8ae7a0fe2e07fee7
+          name: 'OpenBeken: StatusTIM / Sunset'
+          type: DEPENDENT
+          key: obk.status.StatusTIM.Sunset
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusTIM.Sunset. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusTIM"]["Sunset"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusTIM
+        - uuid: df5e78e2a8ef47929547d78a3b3a0e35
+          name: 'OpenBeken: StatusTIM / Timezone'
+          type: DEPENDENT
+          key: obk.status.StatusTIM.Timezone
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusTIM.Timezone. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusTIM"]["Timezone"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusTIM
+        - uuid: c2f9c7d5336a4538a5507496816cf4b5
+          name: 'OpenBeken: StatusTIM / UTC'
+          type: DEPENDENT
+          key: obk.status.StatusTIM.UTC
+          history: 14d
+          value_type: TEXT
+          description: 'Read-only OpenBeken /cm?cmnd=Status%200; JSON field StatusTIM.UTC. Tasmota compatibility API: configuration and diagnostic constants can be firmware placeholders; native info/web are authoritative.'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - '$["StatusTIM"]["UTC"]'
+          master_item:
+            key: obk.raw.status
+          tags:
+            - tag: component
+              value: StatusTIM
+        - uuid: 4fd489df803a40539cc19102a2be9927
+          name: 'OpenBeken: Incomplete boots'
+          type: DEPENDENT
+          key: obk.web.boot.incomplete
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - 'incomplete boots: (\d+)'
+                - \1
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: ab45a0ca949d4f77969118266b1990bd
+          name: 'OpenBeken: Configuration changes'
+          type: DEPENDENT
+          key: obk.web.config.changes
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - 'change counter: (\d+)'
+                - \1
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: 329a130edb864ea0b7257882432610ea
+          name: 'OpenBeken: Configuration size'
+          type: DEPENDENT
+          key: obk.web.config.size
+          units: B
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - 'Cfg size: (\d+)'
+                - \1
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: 5bacde1b5e7346e8ac1ba97fedc3d4a4
+          name: 'OpenBeken: Periodic energy statistics disabled'
+          type: DEPENDENT
+          key: obk.web.energy.stats.disabled
+          valuemap:
+            name: 'OpenBeken: disabled'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - 'return value.indexOf("Periodic Statistics disabled") >= 0 ? 1 : 0;'
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: c95ad26676204b5d9b507e037a089213
+          name: 'OpenBeken: MQTT state (native)'
+          type: DEPENDENT
+          key: obk.web.mqtt.state
+          value_type: TEXT
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - 'MQTT State: ([^<]+)'
+                - \1
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: e0ac0e6d8ad04fe59f6f1cab1cbd6cf8
+          name: 'OpenBeken: OTA counter'
+          type: DEPENDENT
+          key: obk.web.ota.count
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - 'ota counter: (\d+)'
+                - \1
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: 7fd166f9607e4a6784fa7496a8e82e95
+          name: 'OpenBeken: Reboot reason (native)'
+          type: DEPENDENT
+          key: obk.web.reboot.reason
+          value_type: TEXT
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - 'Reboot reason: ([^<]+)'
+                - \1
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: f3cba357fe784ccf96adaa466c4d287a
+          name: 'OpenBeken: Clock not synchronized'
+          type: DEPENDENT
+          key: obk.web.time.unsynced
+          valuemap:
+            name: 'OpenBeken: unsynced'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - 'return value.indexOf("Device time not in sync") >= 0 ? 1 : 0;'
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+        - uuid: ba958e1e6cec4c1ba703953cf7b75728
+          name: 'OpenBeken: Wi-Fi signal (native)'
+          type: DEPENDENT
+          key: obk.web.wifi.signal
+          value_type: FLOAT
+          units: dBm
+          preprocessing:
+            - type: REGEX
+              parameters:
+                - 'Wifi RSSI: [^<]*?\((-?\d+)dBm\)'
+                - \1
+          master_item:
+            key: obk.raw.web
+          tags:
+            - tag: component
+              value: device
+      macros:
+        - macro: '{$ICMP_LOSS_WARN}'
+          value: '20'
+          description: 'Warning threshold of ICMP packet loss in %.'
+        - macro: '{$ICMP_RESPONSE_TIME_WARN}'
+          value: '0.15'
+          description: 'Warning threshold of the average ICMP response time in seconds.'
+        - macro: '{$OBK.PORT}'
+          value: '80'
+          description: 'Device HTTP port'
+        - macro: '{$OBK.SCHEME}'
+          value: http
+          description: 'HTTP scheme'
+      dashboards:
+        - uuid: 20abf7ec7ba046bd9f4dc37ba3f38e74
+          name: 'OpenBeken · Zásuvka a energie'
+          pages:
+            - name: 'Elektřina a spotřeba'
+              widgets:
+                - type: item
+                  name: 'RELÉ · stav zásuvky'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.Status.Power
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: STRING
+                      name: value_color
+                      value: 2ED3B7
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: gauge
+                  name: Napětí
+                  'y': '3'
+                  width: '24'
+                  height: '6'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: STRING
+                      name: description
+                      value: Napětí
+                    - type: INTEGER
+                      name: desc_size
+                      value: '11'
+                    - type: STRING
+                      name: empty_color
+                      value: '263544'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.StatusSNS.ENERGY.Voltage
+                    - type: STRING
+                      name: max
+                      value: '280'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: needle_color
+                      value: 29C2FA
+                    - type: INTEGER
+                      name: scale_show_units
+                      value: '0'
+                    - type: INTEGER
+                      name: scale_size
+                      value: '9'
+                    - type: INTEGER
+                      name: show.0
+                      value: '1'
+                    - type: INTEGER
+                      name: show.1
+                      value: '2'
+                    - type: INTEGER
+                      name: show.2
+                      value: '3'
+                    - type: INTEGER
+                      name: show.3
+                      value: '4'
+                    - type: INTEGER
+                      name: show.4
+                      value: '5'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: 3BC97D
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '207'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: FCCB1D
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '253'
+                    - type: STRING
+                      name: thresholds.3.color
+                      value: E65660
+                    - type: STRING
+                      name: thresholds.3.threshold
+                      value: '265'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: units_size
+                      value: '15'
+                    - type: STRING
+                      name: value_arc_color
+                      value: 29C2FA
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '14'
+                    - type: INTEGER
+                      name: value_bold
+                      value: '1'
+                    - type: INTEGER
+                      name: value_size
+                      value: '25'
+                - type: gauge
+                  name: 'Zdánlivý výkon'
+                  'y': '9'
+                  width: '24'
+                  height: '6'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: STRING
+                      name: description
+                      value: 'Zdánlivý výkon'
+                    - type: INTEGER
+                      name: desc_size
+                      value: '11'
+                    - type: STRING
+                      name: empty_color
+                      value: '263544'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.StatusSNS.ENERGY.ApparentPower
+                    - type: STRING
+                      name: max
+                      value: '4000'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: needle_color
+                      value: 859AFA
+                    - type: INTEGER
+                      name: scale_show_units
+                      value: '0'
+                    - type: INTEGER
+                      name: scale_size
+                      value: '9'
+                    - type: INTEGER
+                      name: show.0
+                      value: '1'
+                    - type: INTEGER
+                      name: show.1
+                      value: '2'
+                    - type: INTEGER
+                      name: show.2
+                      value: '3'
+                    - type: INTEGER
+                      name: show.3
+                      value: '4'
+                    - type: INTEGER
+                      name: show.4
+                      value: '5'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: units_size
+                      value: '15'
+                    - type: STRING
+                      name: value_arc_color
+                      value: 859AFA
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '14'
+                    - type: INTEGER
+                      name: value_bold
+                      value: '1'
+                    - type: INTEGER
+                      name: value_size
+                      value: '25'
+                - type: graph
+                  name: 'Výkony · vývoj v čase'
+                  'y': '15'
+                  width: '36'
+                  height: '6'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        name: 'OpenBeken: Electrical power'
+                    - type: INTEGER
+                      name: show_legend
+                      value: '1'
+                    - type: STRING
+                      name: time_period._reference
+                      value: DASHBOARD._timeperiod
+                - type: graph
+                  name: 'Proud · vývoj v čase'
+                  'y': '21'
+                  width: '36'
+                  height: '6'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        name: 'OpenBeken: Current'
+                    - type: INTEGER
+                      name: show_legend
+                      value: '1'
+                    - type: STRING
+                      name: time_period._reference
+                      value: DASHBOARD._timeperiod
+                - type: item
+                  name: 'ENERGIE · celková spotřeba'
+                  x: '18'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '2'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.StatusSNS.ENERGY.ConsumptionTotal
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: STRING
+                      name: value_color
+                      value: 29C2FA
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: gauge
+                  name: Proud
+                  x: '24'
+                  'y': '3'
+                  width: '24'
+                  height: '6'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '3'
+                    - type: STRING
+                      name: description
+                      value: Proud
+                    - type: INTEGER
+                      name: desc_size
+                      value: '11'
+                    - type: STRING
+                      name: empty_color
+                      value: '263544'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.StatusSNS.ENERGY.Current
+                    - type: STRING
+                      name: max
+                      value: '16'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: needle_color
+                      value: 2ED3B7
+                    - type: INTEGER
+                      name: scale_show_units
+                      value: '0'
+                    - type: INTEGER
+                      name: scale_size
+                      value: '9'
+                    - type: INTEGER
+                      name: show.0
+                      value: '1'
+                    - type: INTEGER
+                      name: show.1
+                      value: '2'
+                    - type: INTEGER
+                      name: show.2
+                      value: '3'
+                    - type: INTEGER
+                      name: show.3
+                      value: '4'
+                    - type: INTEGER
+                      name: show.4
+                      value: '5'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: units_size
+                      value: '15'
+                    - type: STRING
+                      name: value_arc_color
+                      value: 2ED3B7
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '14'
+                    - type: INTEGER
+                      name: value_bold
+                      value: '1'
+                    - type: INTEGER
+                      name: value_size
+                      value: '25'
+                - type: gauge
+                  name: Účiník
+                  x: '24'
+                  'y': '9'
+                  width: '24'
+                  height: '6'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '3'
+                    - type: STRING
+                      name: description
+                      value: Účiník
+                    - type: INTEGER
+                      name: desc_size
+                      value: '11'
+                    - type: STRING
+                      name: empty_color
+                      value: '263544'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.StatusSNS.ENERGY.Factor
+                    - type: STRING
+                      name: max
+                      value: '1.2'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: needle_color
+                      value: E580FA
+                    - type: INTEGER
+                      name: scale_show_units
+                      value: '0'
+                    - type: INTEGER
+                      name: scale_size
+                      value: '9'
+                    - type: INTEGER
+                      name: show.0
+                      value: '1'
+                    - type: INTEGER
+                      name: show.1
+                      value: '2'
+                    - type: INTEGER
+                      name: show.2
+                      value: '3'
+                    - type: INTEGER
+                      name: show.3
+                      value: '4'
+                    - type: INTEGER
+                      name: show.4
+                      value: '5'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: units_size
+                      value: '15'
+                    - type: STRING
+                      name: value_arc_color
+                      value: E580FA
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '14'
+                    - type: INTEGER
+                      name: value_bold
+                      value: '1'
+                    - type: INTEGER
+                      name: value_size
+                      value: '25'
+                - type: item
+                  name: 'PROVOZ · od spuštění'
+                  x: '36'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.info.uptime_s
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: graph
+                  name: 'Napětí · vývoj v čase'
+                  x: '36'
+                  'y': '15'
+                  width: '36'
+                  height: '6'
+                  fields:
+                    - type: GRAPH
+                      name: graphid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        name: 'OpenBeken: Voltage'
+                    - type: INTEGER
+                      name: show_legend
+                      value: '1'
+                    - type: STRING
+                      name: time_period._reference
+                      value: DASHBOARD._timeperiod
+                - type: grafana_metrics
+                  name: 'Spotřeba po hodinách · kWh za interval'
+                  x: '36'
+                  'y': '21'
+                  width: '36'
+                  height: '6'
+                  fields:
+                    - type: STRING
+                      name: aggregate
+                      value: sum
+                    - type: STRING
+                      name: alias
+                      value: '{host}'
+                    - type: STRING
+                      name: calendar_period
+                      value: hour
+                    - type: STRING
+                      name: draw
+                      value: bars
+                    - type: ITEM
+                      name: itemids.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.delta
+                    - type: STRING
+                      name: item_pattern
+                      value: obk.energy.delta
+                    - type: INTEGER
+                      name: legend
+                      value: '1'
+                    - type: STRING
+                      name: override_hostid._reference
+                      value: DASHBOARD._hostid
+                    - type: STRING
+                      name: source
+                      value: auto
+                    - type: STRING
+                      name: time_period.from
+                      value: now-24h
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                    - type: INTEGER
+                      name: zero
+                      value: '1'
+                - type: gauge
+                  name: 'Činný výkon'
+                  x: '48'
+                  'y': '3'
+                  width: '24'
+                  height: '6'
+                  fields:
+                    - type: INTEGER
+                      name: angle
+                      value: '270'
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: STRING
+                      name: description
+                      value: 'Činný výkon'
+                    - type: INTEGER
+                      name: desc_size
+                      value: '11'
+                    - type: STRING
+                      name: empty_color
+                      value: '263544'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.StatusSNS.ENERGY.Power
+                    - type: STRING
+                      name: max
+                      value: '3680'
+                    - type: STRING
+                      name: min
+                      value: '0'
+                    - type: STRING
+                      name: needle_color
+                      value: F89C3A
+                    - type: INTEGER
+                      name: scale_show_units
+                      value: '0'
+                    - type: INTEGER
+                      name: scale_size
+                      value: '9'
+                    - type: INTEGER
+                      name: show.0
+                      value: '1'
+                    - type: INTEGER
+                      name: show.1
+                      value: '2'
+                    - type: INTEGER
+                      name: show.2
+                      value: '3'
+                    - type: INTEGER
+                      name: show.3
+                      value: '4'
+                    - type: INTEGER
+                      name: show.4
+                      value: '5'
+                    - type: INTEGER
+                      name: th_show_arc
+                      value: '1'
+                    - type: INTEGER
+                      name: units_size
+                      value: '15'
+                    - type: STRING
+                      name: value_arc_color
+                      value: F89C3A
+                    - type: INTEGER
+                      name: value_arc_size
+                      value: '14'
+                    - type: INTEGER
+                      name: value_bold
+                      value: '1'
+                    - type: INTEGER
+                      name: value_size
+                      value: '25'
+                - type: item
+                  name: 'JALOVÝ VÝKON'
+                  x: '48'
+                  'y': '9'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '1'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.status.StatusSNS.ENERGY.ReactivePower
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: STRING
+                      name: value_color
+                      value: 859AFA
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'ČAS · synchronizace'
+                  x: '48'
+                  'y': '12'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.time.unsynced
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'WI-FI · síla signálu'
+                  x: '54'
+                  width: '18'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.wifi.signal
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+            - name: 'Provozní diagnostika'
+              widgets:
+                - type: item
+                  name: Firmware
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.info.build
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'MAC adresa'
+                  'y': '3'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.info.mac
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'OTA aktualizace'
+                  'y': '6'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.ota.count
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'Synchronizace času'
+                  'y': '9'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.time.unsynced
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'Čipová sada'
+                  x: '24'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.info.chipset
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'Důvod restartu'
+                  x: '24'
+                  'y': '3'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.reboot.reason
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'Změny konfigurace'
+                  x: '24'
+                  'y': '6'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.config.changes
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'Energetické statistiky'
+                  x: '24'
+                  'y': '9'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.energy.stats.disabled
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'IP adresa'
+                  x: '48'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.info.ip
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'Neúplná spuštění'
+                  x: '48'
+                  'y': '3'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.boot.incomplete
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: MQTT
+                  x: '48'
+                  'y': '6'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.web.mqtt.state
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+                - type: item
+                  name: 'Jméno zařízení'
+                  x: '48'
+                  'y': '9'
+                  width: '24'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.info.shortName
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                    - type: INTEGER
+                      name: units_size
+                      value: '20'
+                    - type: INTEGER
+                      name: value_size
+                      value: '35'
+            - name: 'Spotřeba za období'
+              widgets:
+                - type: item
+                  name: 'Tato hodina'
+                  width: '14'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '3'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.hour
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: grafana_metrics
+                  name: 'Spotřeba po hodinách · přehled'
+                  'y': '3'
+                  width: '72'
+                  height: '8'
+                  fields:
+                    - type: STRING
+                      name: aggregate
+                      value: sum
+                    - type: STRING
+                      name: alias
+                      value: '{host}'
+                    - type: STRING
+                      name: calendar_period
+                      value: hour
+                    - type: STRING
+                      name: draw
+                      value: bars
+                    - type: ITEM
+                      name: itemids.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.delta
+                    - type: STRING
+                      name: item_pattern
+                      value: obk.energy.delta
+                    - type: INTEGER
+                      name: legend
+                      value: '1'
+                    - type: STRING
+                      name: override_hostid._reference
+                      value: DASHBOARD._hostid
+                    - type: STRING
+                      name: source
+                      value: auto
+                    - type: STRING
+                      name: time_period.from
+                      value: now-24h
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                    - type: INTEGER
+                      name: zero
+                      value: '1'
+                - type: grafana_metrics
+                  name: 'Hodinová spotřeba · kWh za interval'
+                  'y': '11'
+                  width: '36'
+                  height: '8'
+                  fields:
+                    - type: STRING
+                      name: aggregate
+                      value: sum
+                    - type: STRING
+                      name: alias
+                      value: '{host}'
+                    - type: STRING
+                      name: calendar_period
+                      value: hour
+                    - type: STRING
+                      name: draw
+                      value: bars
+                    - type: ITEM
+                      name: itemids.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.delta
+                    - type: STRING
+                      name: item_pattern
+                      value: obk.energy.delta
+                    - type: INTEGER
+                      name: legend
+                      value: '1'
+                    - type: STRING
+                      name: override_hostid._reference
+                      value: DASHBOARD._hostid
+                    - type: STRING
+                      name: source
+                      value: auto
+                    - type: STRING
+                      name: time_period.from
+                      value: now-24h
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                    - type: INTEGER
+                      name: zero
+                      value: '1'
+                - type: grafana_metrics
+                  name: 'Týdenní spotřeba · kWh za interval'
+                  'y': '19'
+                  width: '36'
+                  height: '8'
+                  fields:
+                    - type: STRING
+                      name: aggregate
+                      value: sum
+                    - type: STRING
+                      name: alias
+                      value: '{host}'
+                    - type: STRING
+                      name: calendar_period
+                      value: week
+                    - type: STRING
+                      name: draw
+                      value: bars
+                    - type: ITEM
+                      name: itemids.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.delta
+                    - type: STRING
+                      name: item_pattern
+                      value: obk.energy.delta
+                    - type: INTEGER
+                      name: legend
+                      value: '1'
+                    - type: STRING
+                      name: override_hostid._reference
+                      value: DASHBOARD._hostid
+                    - type: STRING
+                      name: source
+                      value: auto
+                    - type: STRING
+                      name: time_period.from
+                      value: now-12w
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                    - type: INTEGER
+                      name: zero
+                      value: '1'
+                - type: grafana_metrics
+                  name: 'Roční spotřeba · kWh za interval'
+                  'y': '27'
+                  width: '72'
+                  height: '8'
+                  fields:
+                    - type: STRING
+                      name: aggregate
+                      value: sum
+                    - type: STRING
+                      name: alias
+                      value: '{host}'
+                    - type: STRING
+                      name: calendar_period
+                      value: year
+                    - type: STRING
+                      name: draw
+                      value: bars
+                    - type: ITEM
+                      name: itemids.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.delta
+                    - type: STRING
+                      name: item_pattern
+                      value: obk.energy.delta
+                    - type: INTEGER
+                      name: legend
+                      value: '1'
+                    - type: STRING
+                      name: override_hostid._reference
+                      value: DASHBOARD._hostid
+                    - type: STRING
+                      name: source
+                      value: auto
+                    - type: STRING
+                      name: time_period.from
+                      value: now-730d
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                    - type: INTEGER
+                      name: zero
+                      value: '1'
+                - type: item
+                  name: Dnes
+                  x: '14'
+                  width: '14'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '3'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.day
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: item
+                  name: 'Tento týden'
+                  x: '28'
+                  width: '14'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '3'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.week
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: grafana_metrics
+                  name: 'Denní spotřeba · kWh za interval'
+                  x: '36'
+                  'y': '11'
+                  width: '36'
+                  height: '8'
+                  fields:
+                    - type: STRING
+                      name: aggregate
+                      value: sum
+                    - type: STRING
+                      name: alias
+                      value: '{host}'
+                    - type: STRING
+                      name: calendar_period
+                      value: day
+                    - type: STRING
+                      name: draw
+                      value: bars
+                    - type: ITEM
+                      name: itemids.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.delta
+                    - type: STRING
+                      name: item_pattern
+                      value: obk.energy.delta
+                    - type: INTEGER
+                      name: legend
+                      value: '1'
+                    - type: STRING
+                      name: override_hostid._reference
+                      value: DASHBOARD._hostid
+                    - type: STRING
+                      name: source
+                      value: auto
+                    - type: STRING
+                      name: time_period.from
+                      value: now-7d
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                    - type: INTEGER
+                      name: zero
+                      value: '1'
+                - type: grafana_metrics
+                  name: 'Měsíční spotřeba · kWh za interval'
+                  x: '36'
+                  'y': '19'
+                  width: '36'
+                  height: '8'
+                  fields:
+                    - type: STRING
+                      name: aggregate
+                      value: sum
+                    - type: STRING
+                      name: alias
+                      value: '{host}'
+                    - type: STRING
+                      name: calendar_period
+                      value: month
+                    - type: STRING
+                      name: draw
+                      value: bars
+                    - type: ITEM
+                      name: itemids.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.delta
+                    - type: STRING
+                      name: item_pattern
+                      value: obk.energy.delta
+                    - type: INTEGER
+                      name: legend
+                      value: '1'
+                    - type: STRING
+                      name: override_hostid._reference
+                      value: DASHBOARD._hostid
+                    - type: STRING
+                      name: source
+                      value: auto
+                    - type: STRING
+                      name: time_period.from
+                      value: now-1y
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                    - type: INTEGER
+                      name: zero
+                      value: '1'
+                - type: item
+                  name: 'Tento měsíc'
+                  x: '42'
+                  width: '14'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '3'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.month
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+                - type: item
+                  name: 'Tento rok'
+                  x: '56'
+                  width: '16'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '3'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OpenBeken smart plug by HTTP'
+                        key: obk.energy.year
+                    - type: INTEGER
+                      name: show.0
+                      value: '2'
+      valuemaps:
+        - uuid: 60949d357821431abaceb82a93bd112e
+          name: 'OpenBeken: disabled'
+          mappings:
+            - value: '0'
+              newvalue: Zapnuté
+            - value: '1'
+              newvalue: Vypnuté
+        - uuid: a856e4fdfbb24d9fbd59180658550059
+          name: 'OpenBeken: ICMP state'
+          mappings:
+            - value: '0'
+              newvalue: Down
+            - value: '1'
+              newvalue: Up
+        - uuid: 9edede4aa4e247f18c0c0c2126ab68a6
+          name: 'OpenBeken: Power'
+          mappings:
+            - value: '0'
+              newvalue: 'OFF'
+            - value: '1'
+              newvalue: 'ON'
+        - uuid: 5ba5ae01865c413faf33b6bda0bafc4a
+          name: 'OpenBeken: Relay three states'
+          mappings:
+            - value: '0'
+              newvalue: 'OFF'
+            - value: '1'
+              newvalue: 'ON'
+            - value: '2'
+              newvalue: DISC
+        - uuid: 60dfe8949af842e0ad93f8d6f8e959d8
+          name: 'OpenBeken: unsynced'
+          mappings:
+            - value: '0'
+              newvalue: Synchronizován
+            - value: '1'
+              newvalue: Nesynchronizován
+  graphs:
+    - uuid: 2ba6d428499247a68f2b9e9f7e89aa4e
+      name: 'OpenBeken: Current'
+      graph_items:
+        - color: 199C0D
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.status.StatusSNS.ENERGY.Current
+    - uuid: 7743f9c556914c709fba55cba6c7bf28
+      name: 'OpenBeken: Electrical power'
+      graph_items:
+        - color: 199C0D
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.status.StatusSNS.ENERGY.Power
+        - sortorder: '1'
+          color: F7941D
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.status.StatusSNS.ENERGY.ApparentPower
+        - sortorder: '2'
+          color: 2774A4
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.status.StatusSNS.ENERGY.ReactivePower
+    - uuid: 2cfa29a4bfc24f7fb01e5f61446afac8
+      name: 'OpenBeken: Energy consumption'
+      graph_items:
+        - color: 199C0D
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.status.StatusSNS.ENERGY.ConsumptionTotal
+    - uuid: 9d02194f651942e3baed961321bedd0a
+      name: 'OpenBeken: Spotřeba / Dnes'
+      height: '300'
+      show_work_period: 'NO'
+      ymin_type_1: FIXED
+      graph_items:
+        - color: 29C2FA
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.day
+    - uuid: c931581520e9485790767d43e27b1d66
+      name: 'OpenBeken: Spotřeba / Tento měsíc'
+      height: '300'
+      show_work_period: 'NO'
+      ymin_type_1: FIXED
+      graph_items:
+        - sortorder: '2'
+          color: F89C3A
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.month
+    - uuid: be6345f131ab4b6cae9d7e36e31f1003
+      name: 'OpenBeken: Spotřeba / Tento rok'
+      height: '300'
+      show_work_period: 'NO'
+      ymin_type_1: FIXED
+      graph_items:
+        - sortorder: '3'
+          color: 859AFA
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.year
+    - uuid: e6c1fc5b93d44322af826b78913d1d29
+      name: 'OpenBeken: Spotřeba / Tento týden'
+      height: '300'
+      show_work_period: 'NO'
+      ymin_type_1: FIXED
+      graph_items:
+        - sortorder: '1'
+          color: 2ED3B7
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.week
+    - uuid: 0a6ff4e142a64dd89a941953c57eafd2
+      name: 'OpenBeken: Spotřeba / Všechna období'
+      height: '300'
+      show_work_period: 'NO'
+      ymin_type_1: FIXED
+      graph_items:
+        - color: 29C2FA
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.day
+        - sortorder: '1'
+          color: 2ED3B7
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.week
+        - sortorder: '2'
+          color: F89C3A
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.month
+        - sortorder: '3'
+          color: 859AFA
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.energy.year
+    - uuid: cb638ba535b943c6bcf6058de6273b0a
+      name: 'OpenBeken: Voltage'
+      graph_items:
+        - color: 199C0D
+          item:
+            host: 'OpenBeken smart plug by HTTP'
+            key: obk.status.StatusSNS.ENERGY.Voltage

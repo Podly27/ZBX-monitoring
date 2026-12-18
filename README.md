@@ -31,6 +31,7 @@ Budu rád za nápady, připomínky i hlášení chyb. Pokud najdete něco, co by
 
 ## Templates / Šablony
 
+- [OpenBeken](content/Templates/Home/OpenBeken/README.md) — smart plug power and energy monitoring over HTTP / sledování výkonu a spotřeby chytrých zásuvek přes HTTP
 - [Ventoxx](content/Templates/Home/Ventoxx/README.md) — room heat recovery ventilation / pokojová rekuperační jednotka
 - [ResolDeltaSol](content/Templates/Home/ResolDeltaSol/README.md) — RESOL DeltaSol solar controller monitoring via VBus / monitoring solárního regulátoru RESOL DeltaSol přes VBus
 - [Ubiquiti airCube](content/Templates/Home/Ubiquiti-airCube/README.md) — airCube access point and Wi-Fi client monitoring / monitoring přístupového bodu airCube a Wi-Fi klientů
