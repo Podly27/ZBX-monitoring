@@ -4,7 +4,7 @@
     "type": "widget",
     "name": "HTML text",
     "namespace": "HtmlText",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "author": "Podly27",
     "description": "Displays custom HTML content in an isolated dashboard frame.",
     "widget": {
